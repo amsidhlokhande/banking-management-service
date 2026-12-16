@@ -1,0 +1,9 @@
+spring:
+  devtools:
+    restart:
+      enabled: false
+
+management:
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACING_PROBABILITY:0.25}

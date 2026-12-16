@@ -23,6 +23,7 @@
 | **Async / Event Messaging** | `{None / Apache Kafka / RabbitMQ / Redis Streams-Celery / Cloud Queue}` | `{TOPICS_OR_QUEUES}` |
 | **Feature Pack Level** | `{full pro / standard / mvp}` | `{DETAILS}` |
 | **Deployment Target** | `{Local + Docker Compose / Kubernetes + Helm / Cloud Run / Local Only}` | `{DETAILS}` |
+| **API Gateway (`:8080`)** | `{Yes — Spring Cloud Gateway (/context/**) / No — Direct Ports}` | `{ROUTE_IDS_AND_CONTEXT_PATH}` |
 
 ---
 

@@ -1,12 +1,12 @@
 # 🎛️ Dual-Master Multi-Agent Factory Orchestrator Charter
 
-> **Factory Mission**: Turn **just this `.agents/` folder + a single business requirement** into a complete, enterprise-hardened **Java 21 + Spring Boot 3.3+ microservice** — standardized for **100+ production microservices** using a strict **2-Master / 8-Slave Parallel Architecture**.
+> **Factory Mission**: Turn **just this `.agents/` folder + a single business requirement** into a complete, enterprise-hardened **Java 21 + Spring Boot 3.3+ microservice** — standardized for **100+ production microservices** using a strict **2-Master / 9-Slave Parallel Architecture**.
 
 ---
 
 ## 1. Dual-Master & Independent Slave Hierarchy
 
-Every project is driven by **Two Master Orchestrator Agents** coordinating **8 Small, Specialized, Independent Slave Agents**.
+Every project is driven by **Two Master Orchestrator Agents** coordinating **9 Small, Specialized, Independent Slave Agents**.
 - **Rule 1 (Master-Only Coordination)**: Slave agents NEVER assign work to each other or invent cross-cutting conventions; they execute their exact layered scope, update their artifact contract, and report `DONE` / `BLOCKED` back to their supervising Master Orchestrator.
 - **Rule 2 (Synchronization & Parallel Waves)**: Masters analyze the business requirement, map dependencies, launch independent slaves **in parallel waves** for maximum speed, verify completion status at **Sync Barriers**, and escalate/loop defects automatically.
 - **Rule 3 (Strict Blueprint Compliance)**: Every generated Java Spring Boot service MUST satisfy [`.agents/JAVA_SPRING_BOOT_STANDARD.md`](JAVA_SPRING_BOOT_STANDARD.md).
@@ -24,8 +24,9 @@ flowchart TD
         S4["🔭 Slave 4: OTel Traceability & PII Logging<br/>(slaves/S4_TRACEABILITY_LOGGING_AGENT.md)"]
     end
 
-    subgraph Wave2["⚡ Wave 2 — Core Business Implementation"]
+    subgraph Wave2["⚡ Wave 2 — Core Business Implementation & Optional Edge Gateway"]
         S3["💻 Slave 3: Business Logic, JPA & Clients<br/>(slaves/S3_BUSINESS_PERSISTENCE_AGENT.md)"]
+        S9["🚪 Slave 9: Declarative Spring Cloud Gateway :8080<br/>(slaves/S9_API_GATEWAY_AGENT.md, when enabled)"]
     end
 
     subgraph Wave3["⚡ Wave 3 — Parallel Verification, Docs & Infra"]
@@ -71,6 +72,7 @@ flowchart TD
 | **Slave 6** | [`slaves/S6_VISUAL_DOCS_AGENT.md`](slaves/S6_VISUAL_DOCS_AGENT.md) | `README.md`, `docs/ARCHITECTURE_PORTAL.html` (Search + Moving Block/Seq/DFD), `docs/SERVICE_GUIDE.md` with **Windows, Docker Compose, K8s & GCloud setup guides**. | Reports to **Master 2** |
 | **Slave 7** | [`slaves/S7_JIB_DEVOPS_CLOUD_AGENT.md`](slaves/S7_JIB_DEVOPS_CLOUD_AGENT.md) | Jib plugin (`DOCKER_USERNAME`, `DOCKER_PASSWORD`, `JIB_SKIP`), PowerShell local scripts, `docker-compose.yml`, `k8s/`, and `gcloud/` setup & CI/CD. | Reports to **Master 2** |
 | **Slave 8** | [`slaves/S8_PERFORMANCE_K6_SRE_AGENT.md`](slaves/S8_PERFORMANCE_K6_SRE_AGENT.md) | Parameterized k6 load tests (dynamic inputs + URL `name` tags), OTel hop-by-hop profiling, Hikari/cache tuning, SLA tables. | Reports to **Master 2** |
+| **Slave 9** | [`slaves/S9_API_GATEWAY_AGENT.md`](slaves/S9_API_GATEWAY_AGENT.md) | Optional declarative Spring Cloud Gateway (`:8080` single entry, YAML context-path routes, L7/L4 load balancing, correlation filter, fallbacks). | Reports to **Master 1** |
 
 ---
 
@@ -85,6 +87,7 @@ Both Masters maintain a synchronized **Execution Board** across every wave:
 | T-02 | W1 | S2 | POM, Filter, Exception, Scalar, 5 YAMLs | T-01 | IN_PROGRESS | pom.xml, filter/, exception/ |
 | T-03 | W1 | S4 | PII Logback + Sync/Async OTel propagation | T-01 | IN_PROGRESS | logback-spring.xml, config/ |
 | T-04 | W2 | S3 | Domain Service, Repo, Client, Controller | T-02, T-03 | WAITING | controller/, service/, entity/ |
+| T-09 | W2 | S9 | Declarative API Gateway :8080 / Route YAML (optional) | T-01 | OPTIONAL | api-gateway/ or gateway YAML routes |
 | T-05 | W3 | S5 | Unit + Integration + Trace/PII Tests | T-04 (Master 1 Handoff) | WAITING | src/test/** |
 | T-06 | W3 | S6 | README.md + /docs HTML Portal + 4-Env Docs | T-04 (Master 1 Handoff) | WAITING | README.md, docs/ |
 | T-07 | W3 | S7 | Jib, Compose, K8s, GCloud, Windows Scripts | T-04 (Master 1 Handoff) | WAITING | k8s/, gcloud/, scripts/ |

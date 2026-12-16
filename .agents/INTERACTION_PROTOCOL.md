@@ -51,7 +51,8 @@ Whenever `.agents/` is placed inside a new service directory and the user states
 2. Primary DB & Cache?           ➔ [A] MySQL + Redis (Recommended)  [B] PostgreSQL + Redis  [C] H2 / None
 3. Async Messaging?              ➔ [A] Kafka + Outbox (Recommended)  [B] Sync REST Only  [C] RabbitMQ
 4. External Clients (`client/`)? ➔ [list downstream services or "none"]
-5. Mandatory Standards Applied   ➔ [Locked] com.amsidh.mvc.* | Filter/MDC | PII JSON Logs | Scalar (/scalar)
+5. API Gateway (`api-gateway :8080`)? ➔ [A] Yes — Scaffold / register declarative Spring Cloud Gateway route on :8080 (Recommended for multi-service)  [B] No — Direct service ports only
+6. Mandatory Standards Applied   ➔ [Locked] com.amsidh.mvc.* | Filter/MDC | PII JSON Logs | Scalar (/scalar)
                                    Micrometer OTel (Sync/Async/CompletableFuture) | Jib (DOCKER_* / JIB_SKIP)
                                    Docs Portal (/docs HTML + README.md: Windows, Compose, K8s, GCloud)
 ```
@@ -72,6 +73,7 @@ When customizing beyond the default Java Spring Boot template, Master 1 confirms
                                    [B] "standard" (All Must-Haves + Auth + Docker Compose) [Recommended]
                                    [C] "mvp" (Core Must-Haves + Tests + Visual Docs only)
 7. Deployment Target?            ➔ [A] Local + Docker Compose (Recommended)  [B] Kubernetes + Helm  [C] Serverless / Cloud Run  [D] Local Only
+8. API Gateway (`:8080`)?        ➔ [A] Yes — Spring Cloud Gateway declarative YAML routes (Recommended)  [B] No — Direct service ports only
 ```
 
 ### Optional 2-Question Domain Clarifier (When Requirement Is Broad)
@@ -134,7 +136,7 @@ Each specialist agent **must** present a concise interactive checkpoint before m
 Summary: [N] components, [Stack], [DB], [Broker], [API contracts] defined in docs/ARCHITECTURE.md.
 Quick Confirm (1–2 words or "approve"):
 1. Auth mode? [jwt / apikey / none] (Recommended: jwt)
-2. Error locales? [en / en,hi,mr / custom] (Recommended: en)
+2. Include API Gateway (:8080)? [gateway-yes / gateway-no] (Recommended: gateway-yes for multi-service)
 3. Proceed to build? [approve / revise <item>]
 ```
 

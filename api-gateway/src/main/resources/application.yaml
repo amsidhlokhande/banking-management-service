@@ -1,0 +1,162 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  ssl:
+    enabled: ${SSL_ENABLED:false}
+    key-store: ${SSL_KEYSTORE_PATH:}
+    key-store-password: ${SSL_KEYSTORE_PASSWORD:}
+    key-store-type: PKCS12
+    key-alias: api-gateway
+    enabled-protocols: TLSv1.3,TLSv1.2
+
+spring:
+  application:
+    name: ${SERVICE_NAME:api-gateway}
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  main:
+    web-application-type: reactive
+  codec:
+    max-in-memory-size: 5MB
+  cloud:
+    gateway:
+      # Reactor Netty connection pool rotates sockets every 60s so scaled K8s backend pods share traffic
+      httpclient:
+        connect-timeout: 3000
+        response-timeout: 15s
+        pool:
+          type: elastic
+          max-idle-time: 30s
+          max-life-time: 60s
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+            allowedHeaders: "*"
+            exposedHeaders: ["X-Correlation-Id", "X-Trace-Id"]
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+      # Declarative Route Table — single entry http://<gateway>:8080/banking/...
+      # To add a new microservice or new path on an existing service, add/edit ONLY here in YAML.
+      routes:
+        # 1. Account & KYC Microservice (/banking/api/v1/accounts/** -> /api/v1/accounts/**)
+        - id: account-service
+          uri: ${ACCOUNT_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/banking/api/v1/accounts/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: accountServiceCb
+                fallbackUri: forward:/fallback/account-service
+                statusCodes:
+                  - "500"
+                  - "502"
+                  - "503"
+                  - "504"
+
+        # 2. Loan Microservice (/banking/api/v1/loans/** -> /api/v1/loans/**)
+        - id: loan-service
+          uri: ${LOAN_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/banking/api/v1/loans/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: loanServiceCb
+                fallbackUri: forward:/fallback/loan-service
+                statusCodes:
+                  - "500"
+                  - "502"
+                  - "503"
+                  - "504"
+
+        # 3. Card Microservice (/banking/api/v1/cards/** -> /api/v1/cards/**)
+        - id: card-service
+          uri: ${CARD_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/banking/api/v1/cards/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: cardServiceCb
+                fallbackUri: forward:/fallback/card-service
+                statusCodes:
+                  - "500"
+                  - "502"
+                  - "503"
+                  - "504"
+
+        # 4. OpenAPI Spec & Scalar Docs Pass-Throughs (/banking/docs/<service>/scalar & /v3/api-docs)
+        - id: account-service-docs
+          uri: ${ACCOUNT_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/banking/docs/account-service/**
+          filters:
+            - RemoveRequestHeader=Accept-Encoding
+            - RewritePath=/banking/docs/account-service/(?<segment>.*), /$\{segment}
+            - name: DocsProxyRewrite
+              args:
+                docsBasePath: /banking/docs/account-service
+                apiBasePath: /banking
+
+        - id: loan-service-docs
+          uri: ${LOAN_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/banking/docs/loan-service/**
+          filters:
+            - RemoveRequestHeader=Accept-Encoding
+            - RewritePath=/banking/docs/loan-service/(?<segment>.*), /$\{segment}
+            - name: DocsProxyRewrite
+              args:
+                docsBasePath: /banking/docs/loan-service
+                apiBasePath: /banking
+
+        - id: card-service-docs
+          uri: ${CARD_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/banking/docs/card-service/**
+          filters:
+            - RemoveRequestHeader=Accept-Encoding
+            - RewritePath=/banking/docs/card-service/(?<segment>.*), /$\{segment}
+            - name: DocsProxyRewrite
+              args:
+                docsBasePath: /banking/docs/card-service
+                apiBasePath: /banking
+
+resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 12s
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACING_PROBABILITY:1.0}
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}

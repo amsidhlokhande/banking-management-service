@@ -1,6 +1,6 @@
 # 📘 Step-by-Step Guide: How to Build Any Microservice Using `.agents/`
 
-> **Goal**: Copy this `.agents/` folder into **any** new microservice directory, describe your **business requirement**, and let **Master 1 + Master 2** orchestrate all **8 specialist slave agents** to build, test, document, containerize (Jib), deploy, and load-test your Java 21 Spring Boot microservice end-to-end.
+> **Goal**: Copy this `.agents/` folder into **any** new microservice directory, describe your **business requirement**, and let **Master 1 + Master 2** orchestrate all **9 specialist slave agents** (including optional `S9` Declarative Spring Cloud Gateway on `:8080`) to build, test, document, containerize (Jib), deploy, and load-test your Java 21 Spring Boot microservice end-to-end.
 
 ---
 
@@ -48,7 +48,7 @@ Business Requirement:
 
 ## Step 3: Confirm the 60-Second Rapid Intake (`1–2 Words`)
 
-**Master 1 (`MASTER_ORCHESTRATOR_ARCHITECT.md`)** reads `.agents/JAVA_SPRING_BOOT_STANDARD.md` and asks at most **one quick confirmation card** (service name/port, DB/cache, Kafka/sync, external clients).
+**Master 1 (`MASTER_ORCHESTRATOR_ARCHITECT.md`)** reads `.agents/JAVA_SPRING_BOOT_STANDARD.md` and asks at most **one quick confirmation card** (service name/port, DB/cache, Kafka/sync, external clients, **and whether you want an API Gateway on `:8080`**).
 
 Reply with **1–2 words**:
 - **`defaults`** or **`go`** — Accept all recommended production defaults.
@@ -73,8 +73,9 @@ Once confirmed, **Master 1** and **Master 2** execute four synchronized waves au
   │                    PiiMaskingUtil, and Micrometer + OTel across Sync, @Async,
   │                    CompletableFuture, ExecutorService & Kafka
   └── Wave 2:
-        └── Slave S3 ➔ Implements your controller, dto, entity, repository, client,
-                       service/impl & util business logic
+        ├── Slave S3 ➔ Implements your controller, dto, entity, repository, client,
+        │              service/impl & util business logic
+        └── Slave S9 ➔ (When enabled) Creates or updates declarative Spring Cloud Gateway (:8080) YAML routes
 
 [Master 2: QA, Visual Docs, DevOps & Performance]
   ├── Wave 3 Parallel:

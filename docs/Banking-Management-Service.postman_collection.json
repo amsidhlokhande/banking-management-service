@@ -1,0 +1,644 @@
+{
+  "info": {
+    "_postman_id": "7a8b9c0d-1234-4e56-9abc-001122334455",
+    "name": "Banking-Management-Service",
+    "description": "Unified Postman Collection for Account-Service, Loan-Service, and Card-Service routed through the Declarative Spring Cloud API Gateway (https://api.banking.com/banking).\n\nNotes:\n- Base URL defaults to https://api.banking.com/banking (switch `baseUrl` variable to http://localhost:8080/banking for local gateway).\n- For TLS in Postman on Windows: Settings -> Certificates -> CA Certificates ON -> select %TEMP%\\api-gateway.cer (or disable SSL verification for local dev cert).\n- Pre-seeded IDs (accountNumber, customerId, loanNumber) are pre-populated, and POST create/apply/issue requests auto-save newly generated IDs to collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.banking.com/banking",
+      "type": "string"
+    },
+    {
+      "key": "accountNumber",
+      "value": "ACC972707919731",
+      "type": "string"
+    },
+    {
+      "key": "customerId",
+      "value": "CUST-021E9D3B",
+      "type": "string"
+    },
+    {
+      "key": "loanNumber",
+      "value": "LN-098A2EDFB7D0",
+      "type": "string"
+    },
+    {
+      "key": "cardId",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Account-Service",
+      "description": "Savings & Current Account opening, KYC management, Debit/Credit ledger transactions, Dormancy governance, and Inter-service Validation (/api/v1/accounts).",
+      "item": [
+        {
+          "name": "Open Savings Account + KYC",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Account created (201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "if (json && json.data) {",
+                  "  if (json.data.accountNumber) pm.collectionVariables.set('accountNumber', json.data.accountNumber);",
+                  "  if (json.data.customerId) pm.collectionVariables.set('customerId', json.data.customerId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountType\": \"SAVINGS\",\n  \"fullName\": \"Aarav Sharma\",\n  \"email\": \"aarav.sharma.pm1@example.com\",\n  \"phone\": \"+919876543210\",\n  \"dateOfBirth\": \"1993-06-15\",\n  \"panNumber\": \"ABCPD1234E\",\n  \"aadhaarNumber\": \"456789012345\",\n  \"address\": \"Flat 402, Baner High Street, Pune 411045\",\n  \"initialDeposit\": 25000.00\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts"]
+            },
+            "description": "Opens a SAVINGS account (requires minimum initial deposit rules) with verified KYC fields and saves accountNumber + customerId."
+          }
+        },
+        {
+          "name": "Open Current Account + KYC",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Current account created (201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "if (json && json.data) {",
+                  "  if (json.data.accountNumber) pm.collectionVariables.set('accountNumber', json.data.accountNumber);",
+                  "  if (json.data.customerId) pm.collectionVariables.set('customerId', json.data.customerId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountType\": \"CURRENT\",\n  \"fullName\": \"Meera Enterprises Pvt Ltd\",\n  \"email\": \"meera.enterprises.pm2@example.com\",\n  \"phone\": \"+919822001122\",\n  \"dateOfBirth\": \"1989-11-20\",\n  \"panNumber\": \"EFGHI5678J\",\n  \"aadhaarNumber\": \"789012345678\",\n  \"address\": \"Plot 18, Hinjewadi Phase 2, Pune 411057\",\n  \"initialDeposit\": 75000.00\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts"]
+            },
+            "description": "Opens a CURRENT business account with overdraft facility and saves accountNumber + customerId."
+          }
+        },
+        {
+          "name": "Get Account Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{accountNumber}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "{{accountNumber}}"]
+            },
+            "description": "Fetches masked KYC profile, account balance, status, and recent ledger transactions."
+          }
+        },
+        {
+          "name": "List Accounts (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts"],
+              "query": [
+                { "key": "status", "value": "ACTIVE", "disabled": true, "description": "ACTIVE, INACTIVE, DORMANT, FROZEN, CLOSED" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Customer KYC",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"updated.kyc.pm@example.com\",\n  \"phone\": \"+919876500099\",\n  \"address\": \"Tower B-901, Magarpatta City, Pune 411028\",\n  \"kycStatus\": \"VERIFIED\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{accountNumber}}/kyc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "{{accountNumber}}", "kyc"]
+            }
+          }
+        },
+        {
+          "name": "Process Credit Transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"txnType\": \"CREDIT\",\n  \"amount\": 15000.00,\n  \"channel\": \"BRANCH\",\n  \"description\": \"NEFT salary/branch cash deposit\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{accountNumber}}/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "{{accountNumber}}", "transactions"]
+            }
+          }
+        },
+        {
+          "name": "Process Debit Transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"txnType\": \"DEBIT\",\n  \"amount\": 2500.00,\n  \"channel\": \"API\",\n  \"description\": \"Online bill payment debit\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{accountNumber}}/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "{{accountNumber}}", "transactions"]
+            }
+          }
+        },
+        {
+          "name": "Mark Account Dormant / Reactivate",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetStatus\": \"DORMANT\",\n  \"reason\": \"No customer-initiated debit/credit activity observed in 180 days\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{accountNumber}}/dormancy",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "{{accountNumber}}", "dormancy"]
+            },
+            "description": "Change targetStatus among ACTIVE, INACTIVE, DORMANT, FROZEN, CLOSED."
+          }
+        },
+        {
+          "name": "Run Dormancy Sweep",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/dormancy/sweep?inactiveDays=180",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "dormancy", "sweep"],
+              "query": [
+                { "key": "inactiveDays", "value": "180" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Validate Account Eligibility (Internal Contract)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/accounts/{{accountNumber}}/validation",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "accounts", "{{accountNumber}}", "validation"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Loan-Service",
+      "description": "Personal, Home & Car Loan origination, Disbursement, EMI Repayment, Foreclosure, and Inquiry APIs (/api/v1/loans).",
+      "item": [
+        {
+          "name": "Apply Personal Loan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Loan application submitted (201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.loanNumber) {",
+                  "  pm.collectionVariables.set('loanNumber', json.data.loanNumber);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{accountNumber}}\",\n  \"customerId\": \"{{customerId}}\",\n  \"loanType\": \"PERSONAL\",\n  \"principalAmount\": 300000.00,\n  \"tenureMonths\": 36,\n  \"collateralReference\": \"UNSECURED-SALARIED\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/apply",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "apply"]
+            }
+          }
+        },
+        {
+          "name": "Apply Home Loan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Home loan application submitted (201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.loanNumber) {",
+                  "  pm.collectionVariables.set('loanNumber', json.data.loanNumber);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{accountNumber}}\",\n  \"customerId\": \"{{customerId}}\",\n  \"loanType\": \"HOME\",\n  \"principalAmount\": 3500000.00,\n  \"tenureMonths\": 180,\n  \"collateralReference\": \"PROP-PUNE-REG-8842\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/apply",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "apply"]
+            }
+          }
+        },
+        {
+          "name": "Apply Car Loan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Car loan application submitted (201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.loanNumber) {",
+                  "  pm.collectionVariables.set('loanNumber', json.data.loanNumber);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{accountNumber}}\",\n  \"customerId\": \"{{customerId}}\",\n  \"loanType\": \"CAR\",\n  \"principalAmount\": 900000.00,\n  \"tenureMonths\": 60,\n  \"collateralReference\": \"RC-MH12-XY-4410\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/apply",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "apply"]
+            }
+          }
+        },
+        {
+          "name": "Disburse Loan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/{{loanNumber}}/disburse",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "{{loanNumber}}", "disburse"]
+            },
+            "description": "Disburses an APPLIED loan and triggers async Kafka credit to the linked bank account."
+          }
+        },
+        {
+          "name": "Repay Monthly EMI",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentChannel\": \"AUTO_DEBIT\",\n  \"remarks\": \"Monthly scheduled EMI installment\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/{{loanNumber}}/repay-emi",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "{{loanNumber}}", "repay-emi"]
+            }
+          }
+        },
+        {
+          "name": "Foreclose Loan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/{{loanNumber}}/foreclose",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "{{loanNumber}}", "foreclose"]
+            }
+          }
+        },
+        {
+          "name": "Get Loan Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/{{loanNumber}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "{{loanNumber}}"]
+            }
+          }
+        },
+        {
+          "name": "List Loans by Account",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/loans/account/{{accountNumber}}?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "loans", "account", "{{accountNumber}}"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Card-Service",
+      "description": "Debit & Credit Card issuance, activation + PIN setup, POS/ATM/e-Commerce authorizations, Freeze/Block status control, and Limit updates (/api/v1/cards).",
+      "item": [
+        {
+          "name": "Issue Debit Card",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Debit card issued (201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('cardId', String(json.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{accountNumber}}\",\n  \"cardType\": \"DEBIT\",\n  \"cardNetwork\": \"VISA\",\n  \"requestedDailyLimit\": 50000.00\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards/issue",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cards", "issue"]
+            }
+          }
+        },
+        {
+          "name": "Issue Credit Card",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Credit card issued (201)', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('cardId', String(json.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{accountNumber}}\",\n  \"cardType\": \"CREDIT\",\n  \"cardNetwork\": \"MASTERCARD\",\n  \"requestedDailyLimit\": 75000.00,\n  \"requestedCreditLimit\": 250000.00\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards/issue",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cards", "issue"]
+            }
+          }
+        },
+        {
+          "name": "Activate Card & Set PIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pin\": \"4321\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards/{{cardId}}/activate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cards", "{{cardId}}", "activate"]
+            }
+          }
+        },
+        {
+          "name": "Authorize Card Transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchantName\": \"Amazon India Online\",\n  \"amount\": 1499.00,\n  \"pin\": \"4321\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards/{{cardId}}/authorize",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cards", "{{cardId}}", "authorize"]
+            }
+          }
+        },
+        {
+          "name": "Update Card Status (Freeze / Unfreeze / Block)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"FROZEN\",\n  \"reason\": \"Customer requested temporary card freeze during travel\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards/{{cardId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cards", "{{cardId}}", "status"]
+            },
+            "description": "Allowed statuses: INACTIVE, ACTIVE, FROZEN, BLOCKED, EXPIRED."
+          }
+        },
+        {
+          "name": "Update Card Limits",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dailyLimit\": 60000.00,\n  \"creditLimit\": 300000.00\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards/{{cardId}}/limits",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cards", "{{cardId}}", "limits"]
+            }
+          }
+        },
+        {
+          "name": "Get Card Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards/{{cardId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cards", "{{cardId}}"]
+            }
+          }
+        },
+        {
+          "name": "List Cards by Account",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Correlation-Id", "value": "{{$guid}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cards/account/{{accountNumber}}?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "cards", "account", "{{accountNumber}}"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

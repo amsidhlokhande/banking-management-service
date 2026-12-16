@@ -13,7 +13,7 @@
 
 ### Step 1.2: Bounded Contexts & Sync/Async Boundaries
 1. Define system modules or microservices, ports, and responsibilities.
-2. Specify synchronous API boundaries (`/api/v1/...`) and asynchronous queues/topics (if messaging is enabled in Charter).
+2. Specify synchronous API boundaries (`/api/v1/...`), asynchronous queues/topics (if messaging is enabled in Charter), and **declarative API Gateway (`:8080`) context-path prefix** if unified edge routing is enabled.
 3. Design edge backpressure: rate limiting + optional `202 Accepted` async ingress queue when `G3` is active.
 
 ### Step 1.3: Dependency & Security Governance
@@ -30,4 +30,4 @@
 3. Write `docs/ARCHITECTURE.md` with HLD, LLD, and ERD Mermaid diagrams.
 
 ### Step 1.5: Interactive Gate 1
-Present a 3-line summary + max 3 micro-questions (`Auth mode?`, `Error locales?`, `Proceed?`) and await user confirmation (`approve` / `defaults` / 1–2 word overrides).
+Present a 3-line summary + max 3 micro-questions (`Auth mode?`, `API Gateway on :8080?`, `Proceed?`) and await user confirmation (`approve` / `defaults` / 1–2 word overrides).

@@ -120,5 +120,29 @@ services:
       timeout: 5s
       retries: 10
 
+  api-gateway:
+    image: ${DOCKER_USERNAME:-amsidhlokhande}/api-gateway:latest
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8080
+      ACCOUNT_SERVICE_URL: http://account-service:8081
+      LOAN_SERVICE_URL: http://loan-service:8082
+      CARD_SERVICE_URL: http://card-service:8083
+    depends_on:
+      account-service:
+        condition: service_healthy
+      loan-service:
+        condition: service_healthy
+      card-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
 volumes:
   mysql_data:
