@@ -630,37 +630,261 @@
         { stage: "5. Kafka Event Mesh", title: "Decoupled JSON Sync", file: "account / loan / card .events.v1", before: "Domain State Transition", after: "Cross-Service Balance, Card Freeze & Loan Alert" }
       ],
       endpoints: [
-        { method: "POST", path: "/oauth2/token", summary: "[key-manager-service :8084] Issue JWT access & rotating refresh tokens (password, refresh_token, client_credentials)", file: "OAuth2TokenController.java", curl: "curl.exe -k -X POST https://api.banking.com/banking/oauth2/token -H \"Content-Type: application/json\" -d \"{\\\"grant_type\\\":\\\"password\\\",\\\"client_id\\\":\\\"banking-portal-client\\\",\\\"client_secret\\\":\\\"banking-portal-secret\\\",\\\"username\\\":\\\"teller1\\\",\\\"password\\\":\\\"BankTeller@123\\\"}\"", response: "{ \"access_token\": \"eyJ...\", \"refresh_token\": \"...\", \"token_type\": \"Bearer\", \"expires_in\": 900 }" },
-        { method: "POST", path: "/api/v1/auth/register", summary: "[key-manager-service :8084] Register new customer user bound to customerId", file: "OAuth2TokenController.java", curl: "curl.exe -k -X POST https://api.banking.com/banking/api/v1/auth/register -H \"Content-Type: application/json\" -d \"{\\\"username\\\":\\\"alice.customer\\\",\\\"password\\\":\\\"Customer@123\\\",\\\"fullName\\\":\\\"Alice\\\",\\\"email\\\":\\\"alice@example.com\\\",\\\"customerId\\\":\\\"CUST-01\\\"}\"", response: "{ \"username\": \"alice.customer\", \"roles\": [\"ROLE_CUSTOMER\"] }" },
-        { method: "GET", path: "/api/v1/auth/userinfo", summary: "[key-manager-service :8084] Inspect authenticated JWT subject, roles, scopes & customerId", file: "OAuth2TokenController.java", curl: "curl.exe -k -H \"Authorization: Bearer <TOKEN>\" https://api.banking.com/banking/api/v1/auth/userinfo", response: "{ \"username\": \"teller1\", \"roles\": [\"ROLE_BANK_TELLER\", \"ROLE_KYC_OFFICER\"] }" },
-        { method: "GET", path: "/oauth2/jwks", summary: "[key-manager-service :8084] Public RSA-2048 JWK Set for gateway & resource servers", file: "JwksDiscoveryController.java", curl: "curl.exe -k https://api.banking.com/banking/oauth2/jwks", response: "{ \"keys\": [{ \"kty\": \"RSA\", \"alg\": \"RS256\", \"kid\": \"...\" }] }" },
-        { method: "GET", path: "/.well-known/openid-configuration", summary: "[key-manager-service :8084] Standard OpenID Connect Discovery metadata", file: "JwksDiscoveryController.java", curl: "curl.exe -k https://api.banking.com/banking/.well-known/openid-configuration", response: "{ \"issuer\": \"https://api.banking.com/banking\", \"jwks_uri\": \"...\" }" },
-        { method: "POST", path: "/api/v1/keys/rotate", summary: "[key-manager-service :8084] Admin-only RSA signing key rotation (retains VERIFY_ONLY keys)", file: "JwksDiscoveryController.java", curl: "curl.exe -k -X POST -H \"Authorization: Bearer <ADMIN_JWT>\" https://api.banking.com/banking/api/v1/keys/rotate", response: "{ \"newActiveKeyId\": \"...\", \"activeVerificationKeyCount\": 2 }" },
-        { method: "POST", path: "/oauth2/revoke", summary: "[key-manager-service :8084] Revoke an active refresh token family", file: "OAuth2TokenController.java", curl: "curl.exe -k -X POST https://api.banking.com/banking/oauth2/revoke -H \"Content-Type: application/json\" -d \"{\\\"client_id\\\":\\\"banking-portal-client\\\",\\\"client_secret\\\":\\\"banking-portal-secret\\\",\\\"token\\\":\\\"<REFRESH_TOKEN>\\\"}\"", response: "{ \"status\": \"revoked\" }" },
+        {
+          method: "POST", path: "/oauth2/token", role: "Public (Client Auth in Body)",
+          summary: "[key-manager-service :8084] Issue JWT access & rotating refresh tokens (password, refresh_token, client_credentials)",
+          file: "OAuth2TokenController.java",
+          headers: { "Content-Type": "application/json", "X-Correlation-Id": "corr-auth-01" },
+          reqBody: "{\n  \"grant_type\": \"password\",\n  \"client_id\": \"banking-portal-client\",\n  \"client_secret\": \"banking-portal-secret\",\n  \"username\": \"teller1\",\n  \"password\": \"BankTeller@123\",\n  \"scope\": \"openid banking.read banking.write\"\n}",
+          curl: "curl --location --request POST 'https://api.banking.com/banking/oauth2/token' \\\n  --header 'Content-Type: application/json' \\\n  --header 'X-Correlation-Id: corr-auth-01' \\\n  --data-raw '{\n  \"grant_type\": \"password\",\n  \"client_id\": \"banking-portal-client\",\n  \"client_secret\": \"banking-portal-secret\",\n  \"username\": \"teller1\",\n  \"password\": \"BankTeller@123\",\n  \"scope\": \"openid banking.read banking.write\"\n}'",
+          response: "{ \"access_token\": \"eyJ...\", \"refresh_token\": \"...\", \"token_type\": \"Bearer\", \"expires_in\": 900 }"
+        },
+        {
+          method: "POST", path: "/api/v1/auth/register", role: "Public",
+          summary: "[key-manager-service :8084] Register new customer user bound to customerId",
+          file: "OAuth2TokenController.java",
+          headers: { "Content-Type": "application/json", "X-Correlation-Id": "corr-auth-02" },
+          reqBody: "{\n  \"username\": \"alice.customer\",\n  \"password\": \"Customer@123\",\n  \"fullName\": \"Alice Sharma\",\n  \"email\": \"alice@example.com\",\n  \"customerId\": \"CUST-01\"\n}",
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/auth/register' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\n  \"username\": \"alice.customer\",\n  \"password\": \"Customer@123\",\n  \"fullName\": \"Alice Sharma\",\n  \"email\": \"alice@example.com\",\n  \"customerId\": \"CUST-01\"\n}'",
+          response: "{ \"username\": \"alice.customer\", \"roles\": [\"ROLE_CUSTOMER\"], \"customerId\": \"CUST-01\" }"
+        },
+        {
+          method: "GET", path: "/api/v1/auth/userinfo", role: "Bearer JWT (Any Authenticated)",
+          summary: "[key-manager-service :8084] Inspect authenticated JWT subject, roles, scopes & customerId",
+          file: "OAuth2TokenController.java",
+          headers: { "Authorization": "Bearer <access_token>", "X-Correlation-Id": "corr-auth-03" },
+          reqBody: null,
+          curl: "curl --location --request GET 'https://api.banking.com/banking/api/v1/auth/userinfo' \\\n  --header 'Authorization: Bearer <access_token>'",
+          response: "{ \"username\": \"teller1\", \"roles\": [\"ROLE_BANK_TELLER\", \"ROLE_KYC_OFFICER\"] }"
+        },
+        {
+          method: "GET", path: "/oauth2/jwks", role: "Public",
+          summary: "[key-manager-service :8084] Public RSA-2048 JWK Set for gateway & resource servers",
+          file: "JwksDiscoveryController.java",
+          headers: { "X-Correlation-Id": "corr-jwks" },
+          reqBody: null,
+          curl: "curl --location --request GET 'https://api.banking.com/banking/oauth2/jwks'",
+          response: "{ \"keys\": [{ \"kty\": \"RSA\", \"alg\": \"RS256\", \"kid\": \"...\" }] }"
+        },
+        {
+          method: "GET", path: "/.well-known/openid-configuration", role: "Public",
+          summary: "[key-manager-service :8084] Standard OpenID Connect Discovery metadata",
+          file: "JwksDiscoveryController.java",
+          headers: {},
+          reqBody: null,
+          curl: "curl --location --request GET 'https://api.banking.com/banking/.well-known/openid-configuration'",
+          response: "{ \"issuer\": \"https://api.banking.com/banking\", \"jwks_uri\": \"https://api.banking.com/banking/oauth2/jwks\" }"
+        },
+        {
+          method: "POST", path: "/api/v1/keys/rotate", role: "Bearer JWT: ROLE_ADMIN",
+          summary: "[key-manager-service :8084] Admin-only RSA signing key rotation (retains VERIFY_ONLY keys)",
+          file: "JwksDiscoveryController.java",
+          headers: { "Authorization": "Bearer <admin_access_token>" },
+          reqBody: null,
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/keys/rotate' \\\n  --header 'Authorization: Bearer <admin_access_token>'",
+          response: "{ \"newActiveKeyId\": \"...\", \"activeVerificationKeyCount\": 2 }"
+        },
+        {
+          method: "POST", path: "/oauth2/revoke", role: "Public (Client Auth in Body)",
+          summary: "[key-manager-service :8084] Revoke an active refresh token family",
+          file: "OAuth2TokenController.java",
+          headers: { "Content-Type": "application/json" },
+          reqBody: "{\n  \"client_id\": \"banking-portal-client\",\n  \"client_secret\": \"banking-portal-secret\",\n  \"token\": \"<refresh_token>\"\n}",
+          curl: "curl --location --request POST 'https://api.banking.com/banking/oauth2/revoke' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"client_id\":\"banking-portal-client\",\"client_secret\":\"banking-portal-secret\",\"token\":\"<refresh_token>\"}'",
+          response: "{ \"status\": \"revoked\" }"
+        },
 
-        { method: "POST", path: "/api/v1/accounts", summary: "[account-service :8081] Open SAVINGS or CURRENT account with full KYC (Teller/KYC/Admin)", file: "AccountController.java", curl: "curl -X POST http://localhost:8081/api/v1/accounts -H 'Content-Type: application/json' -d '{\"accountType\":\"SAVINGS\",\"fullName\":\"Aarav Sharma\",\"email\":\"aarav@example.com\",\"phone\":\"+919876543210\",\"dateOfBirth\":\"1994-05-12\",\"panNumber\":\"ABCPV1234F\",\"aadhaarNumber\":\"912345678901\",\"address\":\"Bengaluru\",\"initialDeposit\":25000.00}'", response: "{ \"status\": 201, \"data\": { \"accountNumber\": \"ACC...\", \"status\": \"ACTIVE\" } }" },
-        { method: "PUT", path: "/api/v1/accounts/{accountNumber}/kyc", summary: "[account-service :8081] Update & verify customer KYC details", file: "AccountController.java", curl: "curl -X PUT http://localhost:8081/api/v1/accounts/ACC376560979601/kyc -H 'Content-Type: application/json' -d '{\"email\":\"aarav@example.com\",\"phone\":\"+919876543210\",\"address\":\"Indiranagar\",\"kycStatus\":\"VERIFIED\"}'", response: "{ \"status\": 200, \"data\": { \"kycStatus\": \"VERIFIED\" } }" },
-        { method: "POST", path: "/api/v1/accounts/{accountNumber}/transactions", summary: "[account-service :8081] Deposit (CREDIT) or Withdraw (DEBIT) with Savings/Current rules", file: "AccountController.java", curl: "curl -X POST http://localhost:8081/api/v1/accounts/ACC376560979601/transactions -H 'Content-Type: application/json' -d '{\"txnType\":\"DEBIT\",\"amount\":5000.00,\"channel\":\"API\",\"description\":\"ATM withdrawal\"}'", response: "{ \"status\": 201, \"data\": { \"balanceAfter\": 35000.00 } }" },
-        { method: "PATCH", path: "/api/v1/accounts/{accountNumber}/dormancy", summary: "[account-service :8081] Mark DORMANT/INACTIVE or reactivate to ACTIVE (emits Kafka)", file: "AccountController.java", curl: "curl -X PATCH http://localhost:8081/api/v1/accounts/ACC376560979601/dormancy -H 'Content-Type: application/json' -d '{\"targetStatus\":\"DORMANT\",\"reason\":\"Inactivity\"}'", response: "{ \"status\": 200, \"data\": { \"status\": \"DORMANT\" } }" },
-        { method: "POST", path: "/api/v1/accounts/dormancy/sweep", summary: "[account-service :8081] Sweep inactive accounts older than threshold days to DORMANT", file: "AccountController.java", curl: "curl -X POST 'http://localhost:8081/api/v1/accounts/dormancy/sweep?inactiveDays=180'", response: "{ \"status\": 200, \"data\": { \"sweptCount\": 0 } }" },
-        { method: "GET", path: "/api/v1/accounts/{accountNumber}", summary: "[account-service :8081] Fetch account + masked KYC + async-enriched recent txns", file: "AccountController.java", curl: "curl -s http://localhost:8081/api/v1/accounts/ACC376560979601", response: "{ \"status\": 200, \"data\": { \"balance\": 732500.00 } }" },
-        { method: "GET", path: "/api/v1/accounts", summary: "[account-service :8081] Paginated list of bank accounts", file: "AccountController.java", curl: "curl -s 'http://localhost:8081/api/v1/accounts?page=0&size=10'", response: "{ \"status\": 200, \"data\": { \"totalElements\": 14 } }" },
-        { method: "GET", path: "/api/v1/accounts/{accountNumber}/validation", summary: "[account-service :8081] Inter-service eligibility contract for Loan & Card services", file: "AccountController.java", curl: "curl -s http://localhost:8081/api/v1/accounts/ACC376560979601/validation", response: "{ \"status\": 200, \"data\": { \"eligibleForLoan\": true, \"eligibleForCard\": true } }" },
+        {
+          method: "POST", path: "/api/v1/accounts", role: "Bearer JWT: TELLER / KYC_OFFICER / ADMIN",
+          summary: "[account-service :8081] Open SAVINGS or CURRENT account with full KYC",
+          file: "AccountController.java",
+          headers: { "Authorization": "Bearer <teller_access_token>", "Content-Type": "application/json", "X-Correlation-Id": "corr-acct-open" },
+          reqBody: "{\n  \"accountType\": \"SAVINGS\",\n  \"fullName\": \"Aarav Sharma\",\n  \"email\": \"aarav.9123@example.com\",\n  \"phone\": \"+919876543210\",\n  \"dateOfBirth\": \"1994-05-12\",\n  \"panNumber\": \"ABCPV9123F\",\n  \"aadhaarNumber\": \"912345678901\",\n  \"address\": \"Bengaluru\",\n  \"initialDeposit\": 25000.00\n}",
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/accounts' \\\n  --header 'Authorization: Bearer <teller_access_token>' \\\n  --header 'Content-Type: application/json' \\\n  --header 'X-Correlation-Id: corr-acct-open' \\\n  --data-raw '{\"accountType\":\"SAVINGS\",\"fullName\":\"Aarav Sharma\",\"email\":\"aarav.9123@example.com\",\"phone\":\"+919876543210\",\"dateOfBirth\":\"1994-05-12\",\"panNumber\":\"ABCPV9123F\",\"aadhaarNumber\":\"912345678901\",\"address\":\"Bengaluru\",\"initialDeposit\":25000.00}'",
+          response: "{ \"status\": 201, \"data\": { \"accountNumber\": \"ACC...\", \"customerId\": \"CUST-...\", \"status\": \"ACTIVE\" } }"
+        },
+        {
+          method: "PUT", path: "/api/v1/accounts/{accountNumber}/kyc", role: "Bearer JWT: TELLER / KYC_OFFICER / ADMIN",
+          summary: "[account-service :8081] Update & verify customer KYC details",
+          file: "AccountController.java",
+          headers: { "Authorization": "Bearer <teller_access_token>", "Content-Type": "application/json", "X-Correlation-Id": "corr-kyc" },
+          reqBody: "{\n  \"email\": \"aarav.9123@example.com\",\n  \"phone\": \"+919876543210\",\n  \"address\": \"Indiranagar, Bengaluru\",\n  \"kycStatus\": \"VERIFIED\"\n}",
+          curl: "curl --location --request PUT 'https://api.banking.com/banking/api/v1/accounts/ACC376560979601/kyc' \\\n  --header 'Authorization: Bearer <teller_access_token>' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"email\":\"aarav.9123@example.com\",\"phone\":\"+919876543210\",\"address\":\"Indiranagar, Bengaluru\",\"kycStatus\":\"VERIFIED\"}'",
+          response: "{ \"status\": 200, \"data\": { \"kycStatus\": \"VERIFIED\" } }"
+        },
+        {
+          method: "POST", path: "/api/v1/accounts/{accountNumber}/transactions", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[account-service :8081] Deposit (CREDIT) or Withdraw (DEBIT) with Savings/Current rules",
+          file: "AccountController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>", "Content-Type": "application/json", "X-Correlation-Id": "corr-txn" },
+          reqBody: "{\n  \"txnType\": \"CREDIT\",\n  \"amount\": 5000.00,\n  \"channel\": \"API\",\n  \"description\": \"Salary deposit\"\n}",
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/accounts/ACC376560979601/transactions' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"txnType\":\"CREDIT\",\"amount\":5000.00,\"channel\":\"API\",\"description\":\"Salary deposit\"}'",
+          response: "{ \"status\": 201, \"data\": { \"balanceAfter\": 30000.00 } }"
+        },
+        {
+          method: "PATCH", path: "/api/v1/accounts/{accountNumber}/dormancy", role: "Bearer JWT: TELLER / KYC_OFFICER / ADMIN",
+          summary: "[account-service :8081] Mark DORMANT/INACTIVE or reactivate to ACTIVE (emits Kafka)",
+          file: "AccountController.java",
+          headers: { "Authorization": "Bearer <teller_access_token>", "Content-Type": "application/json" },
+          reqBody: "{\n  \"targetStatus\": \"DORMANT\",\n  \"reason\": \"Inactivity sweep\"\n}",
+          curl: "curl --location --request PATCH 'https://api.banking.com/banking/api/v1/accounts/ACC376560979601/dormancy' \\\n  --header 'Authorization: Bearer <teller_access_token>' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"targetStatus\":\"DORMANT\",\"reason\":\"Inactivity sweep\"}'",
+          response: "{ \"status\": 200, \"data\": { \"status\": \"DORMANT\" } }"
+        },
+        {
+          method: "POST", path: "/api/v1/accounts/dormancy/sweep", role: "Bearer JWT: TELLER / KYC_OFFICER / ADMIN",
+          summary: "[account-service :8081] Sweep inactive accounts older than threshold days to DORMANT",
+          file: "AccountController.java",
+          headers: { "Authorization": "Bearer <teller_access_token>" },
+          reqBody: null,
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/accounts/dormancy/sweep?inactiveDays=180' \\\n  --header 'Authorization: Bearer <teller_access_token>'",
+          response: "{ \"status\": 200, \"data\": { \"sweptCount\": 0 } }"
+        },
+        {
+          method: "GET", path: "/api/v1/accounts/{accountNumber}", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[account-service :8081] Fetch account + masked KYC + async-enriched recent txns",
+          file: "AccountController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>" },
+          reqBody: null,
+          curl: "curl --location --request GET 'https://api.banking.com/banking/api/v1/accounts/ACC376560979601' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>'",
+          response: "{ \"status\": 200, \"data\": { \"balance\": 30000.00 } }"
+        },
+        {
+          method: "GET", path: "/api/v1/accounts", role: "Bearer JWT: OWNER (Scoped) or STAFF",
+          summary: "[account-service :8081] Paginated list of bank accounts",
+          file: "AccountController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>" },
+          reqBody: null,
+          curl: "curl --location --request GET 'https://api.banking.com/banking/api/v1/accounts?page=0&size=20' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>'",
+          response: "{ \"status\": 200, \"data\": { \"totalElements\": 1 } }"
+        },
+        {
+          method: "GET", path: "/api/v1/accounts/{accountNumber}/validation", role: "Bearer JWT: SERVICE / OWNER / STAFF",
+          summary: "[account-service :8081] Inter-service eligibility contract for Loan & Card services",
+          file: "AccountController.java",
+          headers: { "Authorization": "Bearer <service_or_owner_token>" },
+          reqBody: null,
+          curl: "curl --location --request GET 'https://api.banking.com/banking/api/v1/accounts/ACC376560979601/validation' \\\n  --header 'Authorization: Bearer <service_or_owner_token>'",
+          response: "{ \"status\": 200, \"data\": { \"eligibleForLoan\": true, \"eligibleForCard\": true } }"
+        },
 
-        { method: "POST", path: "/api/v1/loans/apply", summary: "[loan-service :8082] Apply for PERSONAL, HOME, or CAR loan (calls account-service)", file: "LoanController.java", curl: "curl -X POST http://localhost:8082/api/v1/loans/apply -H 'Content-Type: application/json' -d '{\"accountNumber\":\"ACC376560979601\",\"customerId\":\"CUST-1\",\"loanType\":\"PERSONAL\",\"principalAmount\":100000.00,\"tenureMonths\":24}'", response: "{ \"status\": 201, \"data\": { \"loanNumber\": \"LN-...\", \"emiAmount\": 4684.03 } }" },
-        { method: "POST", path: "/api/v1/loans/{loanNumber}/disburse", summary: "[loan-service :8082] Approve & disburse loan + emit LOAN_DISBURSED to Kafka", file: "LoanController.java", curl: "curl -X POST http://localhost:8082/api/v1/loans/LN-2242AD55F3B7/disburse", response: "{ \"status\": 200, \"data\": { \"status\": \"DISBURSED\" } }" },
-        { method: "POST", path: "/api/v1/loans/{loanNumber}/repay-emi", summary: "[loan-service :8082] Pay monthly EMI installment + emit EMI_PAID to Kafka", file: "LoanController.java", curl: "curl -X POST http://localhost:8082/api/v1/loans/LN-2242AD55F3B7/repay-emi -H 'Content-Type: application/json' -d '{\"paymentChannel\":\"AUTO_DEBIT\",\"remarks\":\"EMI1\"}'", response: "{ \"status\": 200, \"data\": { \"installmentNumber\": 1, \"amountPaid\": 4684.03 } }" },
-        { method: "POST", path: "/api/v1/loans/{loanNumber}/foreclose", summary: "[loan-service :8082] Early loan foreclosure with product foreclosure fee", file: "LoanController.java", curl: "curl -X POST http://localhost:8082/api/v1/loans/LN-D7FF137A9402/foreclose", response: "{ \"status\": 200, \"data\": { \"repaymentType\": \"FORECLOSURE\" } }" },
-        { method: "GET", path: "/api/v1/loans/{loanNumber}", summary: "[loan-service :8082] Loan details, foreclosure estimate & repayment history", file: "LoanController.java", curl: "curl -s http://localhost:8082/api/v1/loans/LN-2242AD55F3B7", response: "{ \"status\": 200, \"data\": { \"remainingEmis\": 23 } }" },
-        { method: "GET", path: "/api/v1/loans/account/{accountNumber}", summary: "[loan-service :8082] Paginated loans linked to an account", file: "LoanController.java", curl: "curl -s http://localhost:8082/api/v1/loans/account/ACC376560979601", response: "{ \"status\": 200, \"data\": { \"totalElements\": 2 } }" },
+        {
+          method: "POST", path: "/api/v1/loans/apply", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[loan-service :8082] Apply for PERSONAL, HOME, or CAR loan (relays Bearer to account-service)",
+          file: "LoanController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>", "Content-Type": "application/json", "X-Correlation-Id": "corr-loan-apply" },
+          reqBody: "{\n  \"accountNumber\": \"ACC376560979601\",\n  \"customerId\": \"CUST-021E9D3B\",\n  \"loanType\": \"PERSONAL\",\n  \"principalAmount\": 120000.00,\n  \"tenureMonths\": 12\n}",
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/loans/apply' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"accountNumber\":\"ACC376560979601\",\"customerId\":\"CUST-021E9D3B\",\"loanType\":\"PERSONAL\",\"principalAmount\":120000.00,\"tenureMonths\":12}'",
+          response: "{ \"status\": 201, \"data\": { \"loanNumber\": \"LN-...\", \"emiAmount\": 10633.82 } }"
+        },
+        {
+          method: "POST", path: "/api/v1/loans/{loanNumber}/disburse", role: "Bearer JWT: TELLER / LOAN_OFFICER / ADMIN",
+          summary: "[loan-service :8082] Approve & disburse loan + emit LOAN_DISBURSED to Kafka",
+          file: "LoanController.java",
+          headers: { "Authorization": "Bearer <teller_access_token>" },
+          reqBody: null,
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/loans/LN-2242AD55F3B7/disburse' \\\n  --header 'Authorization: Bearer <teller_access_token>'",
+          response: "{ \"status\": 200, \"data\": { \"status\": \"DISBURSED\" } }"
+        },
+        {
+          method: "POST", path: "/api/v1/loans/{loanNumber}/repay-emi", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[loan-service :8082] Pay monthly EMI installment + emit EMI_PAID to Kafka",
+          file: "LoanController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>", "Content-Type": "application/json" },
+          reqBody: "{\n  \"paymentChannel\": \"UPI\",\n  \"remarks\": \"EMI1\"\n}",
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/loans/LN-2242AD55F3B7/repay-emi' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"paymentChannel\":\"UPI\",\"remarks\":\"EMI1\"}'",
+          response: "{ \"status\": 200, \"data\": { \"installmentNumber\": 1 } }"
+        },
+        {
+          method: "POST", path: "/api/v1/loans/{loanNumber}/foreclose", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[loan-service :8082] Early loan foreclosure with product foreclosure fee",
+          file: "LoanController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>" },
+          reqBody: null,
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/loans/LN-2242AD55F3B7/foreclose' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>'",
+          response: "{ \"status\": 200, \"data\": { \"repaymentType\": \"FORECLOSURE\" } }"
+        },
+        {
+          method: "GET", path: "/api/v1/loans/{loanNumber}", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[loan-service :8082] Loan details, foreclosure estimate & repayment history",
+          file: "LoanController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>" },
+          reqBody: null,
+          curl: "curl --location --request GET 'https://api.banking.com/banking/api/v1/loans/LN-2242AD55F3B7' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>'",
+          response: "{ \"status\": 200, \"data\": { \"remainingEmis\": 11 } }"
+        },
+        {
+          method: "GET", path: "/api/v1/loans/account/{accountNumber}", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[loan-service :8082] Paginated loans linked to an account",
+          file: "LoanController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>" },
+          reqBody: null,
+          curl: "curl --location --request GET 'https://api.banking.com/banking/api/v1/loans/account/ACC376560979601?page=0&size=20' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>'",
+          response: "{ \"status\": 200, \"data\": { \"totalElements\": 1 } }"
+        },
 
-        { method: "POST", path: "/api/v1/cards/issue", summary: "[card-service :8083] Issue DEBIT or CREDIT card (calls account-service)", file: "CardController.java", curl: "curl -X POST http://localhost:8083/api/v1/cards/issue -H 'Content-Type: application/json' -d '{\"accountNumber\":\"ACC376560979601\",\"cardType\":\"DEBIT\",\"cardNetwork\":\"VISA\",\"requestedDailyLimit\":40000.00}'", response: "{ \"status\": 201, \"data\": { \"id\": 3, \"status\": \"INACTIVE\" } }" },
-        { method: "POST", path: "/api/v1/cards/{cardId}/activate", summary: "[card-service :8083] Activate card and configure hashed 4-digit PIN", file: "CardController.java", curl: "curl -X POST http://localhost:8083/api/v1/cards/3/activate -H 'Content-Type: application/json' -d '{\"pin\":\"4321\"}'", response: "{ \"status\": 200, \"data\": { \"status\": \"ACTIVE\", \"pinSet\": true } }" },
-        { method: "PATCH", path: "/api/v1/cards/{cardId}/status", summary: "[card-service :8083] Freeze, unblock, or permanently block a card", file: "CardController.java", curl: "curl -X PATCH http://localhost:8083/api/v1/cards/4/status -H 'Content-Type: application/json' -d '{\"status\":\"FROZEN\",\"reason\":\"Travel lock\"}'", response: "{ \"status\": 200, \"data\": { \"status\": \"FROZEN\" } }" },
-        { method: "POST", path: "/api/v1/cards/{cardId}/authorize", summary: "[card-service :8083] Authorize POS/E-Commerce/Utility spend & emit Kafka event", file: "CardController.java", curl: "curl -X POST http://localhost:8083/api/v1/cards/3/authorize -H 'Content-Type: application/json' -d '{\"merchantName\":\"Amazon India\",\"amount\":2500.00,\"pin\":\"4321\"}'", response: "{ \"status\": 200, \"data\": { \"status\": \"AUTHORIZED\" } }" },
-        { method: "PATCH", path: "/api/v1/cards/{cardId}/limits", summary: "[card-service :8083] Update daily spend limit and optional credit limit", file: "CardController.java", curl: "curl -X PATCH http://localhost:8083/api/v1/cards/3/limits -H 'Content-Type: application/json' -d '{\"dailyLimit\":60000.00}'", response: "{ \"status\": 200, \"data\": { \"dailyLimit\": 60000.00 } }" },
-        { method: "GET", path: "/api/v1/cards/{cardId}", summary: "[card-service :8083] Masked card details & async-enriched recent authorizations", file: "CardController.java", curl: "curl -s http://localhost:8083/api/v1/cards/3", response: "{ \"status\": 200, \"data\": { \"card\": { \"status\": \"FROZEN\" } } }" },
-        { method: "GET", path: "/api/v1/cards/account/{accountNumber}", summary: "[card-service :8083] Paginated cards linked to an account", file: "CardController.java", curl: "curl -s http://localhost:8083/api/v1/cards/account/ACC376560979601", response: "{ \"status\": 200, \"data\": { \"totalElements\": 2 } }" }
+        {
+          method: "POST", path: "/api/v1/cards/issue", role: "Bearer JWT: TELLER / CARD_OFFICER / ADMIN",
+          summary: "[card-service :8083] Issue DEBIT or CREDIT card (relays Bearer to account-service)",
+          file: "CardController.java",
+          headers: { "Authorization": "Bearer <teller_access_token>", "Content-Type": "application/json" },
+          reqBody: "{\n  \"accountNumber\": \"ACC376560979601\",\n  \"cardType\": \"DEBIT\",\n  \"cardNetwork\": \"VISA\",\n  \"requestedDailyLimit\": 50000.00\n}",
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/cards/issue' \\\n  --header 'Authorization: Bearer <teller_access_token>' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"accountNumber\":\"ACC376560979601\",\"cardType\":\"DEBIT\",\"cardNetwork\":\"VISA\",\"requestedDailyLimit\":50000.00}'",
+          response: "{ \"status\": 201, \"data\": { \"id\": 3, \"status\": \"INACTIVE\" } }"
+        },
+        {
+          method: "POST", path: "/api/v1/cards/{cardId}/activate", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[card-service :8083] Activate card and configure hashed 4-digit PIN",
+          file: "CardController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>", "Content-Type": "application/json" },
+          reqBody: "{\n  \"pin\": \"4321\"\n}",
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/cards/3/activate' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"pin\":\"4321\"}'",
+          response: "{ \"status\": 200, \"data\": { \"status\": \"ACTIVE\", \"pinSet\": true } }"
+        },
+        {
+          method: "PATCH", path: "/api/v1/cards/{cardId}/status", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[card-service :8083] Freeze, unblock, or permanently block a card",
+          file: "CardController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>", "Content-Type": "application/json" },
+          reqBody: "{\n  \"status\": \"FROZEN\",\n  \"reason\": \"Travel lock\"\n}",
+          curl: "curl --location --request PATCH 'https://api.banking.com/banking/api/v1/cards/3/status' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"status\":\"FROZEN\",\"reason\":\"Travel lock\"}'",
+          response: "{ \"status\": 200, \"data\": { \"status\": \"FROZEN\" } }"
+        },
+        {
+          method: "POST", path: "/api/v1/cards/{cardId}/authorize", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[card-service :8083] Authorize POS/E-Commerce/Utility spend & emit Kafka event",
+          file: "CardController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>", "Content-Type": "application/json" },
+          reqBody: "{\n  \"merchantName\": \"Amazon India\",\n  \"amount\": 1500.00,\n  \"pin\": \"4321\"\n}",
+          curl: "curl --location --request POST 'https://api.banking.com/banking/api/v1/cards/3/authorize' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"merchantName\":\"Amazon India\",\"amount\":1500.00,\"pin\":\"4321\"}'",
+          response: "{ \"status\": 200, \"data\": { \"status\": \"AUTHORIZED\" } }"
+        },
+        {
+          method: "PATCH", path: "/api/v1/cards/{cardId}/limits", role: "Bearer JWT: TELLER / CARD_OFFICER / ADMIN",
+          summary: "[card-service :8083] Update daily spend limit and optional credit limit",
+          file: "CardController.java",
+          headers: { "Authorization": "Bearer <teller_access_token>", "Content-Type": "application/json" },
+          reqBody: "{\n  \"dailyLimit\": 75000.00\n}",
+          curl: "curl --location --request PATCH 'https://api.banking.com/banking/api/v1/cards/3/limits' \\\n  --header 'Authorization: Bearer <teller_access_token>' \\\n  --header 'Content-Type: application/json' \\\n  --data-raw '{\"dailyLimit\":75000.00}'",
+          response: "{ \"status\": 200, \"data\": { \"dailyLimit\": 75000.00 } }"
+        },
+        {
+          method: "GET", path: "/api/v1/cards/{cardId}", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[card-service :8083] Masked card details & async-enriched recent authorizations",
+          file: "CardController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>" },
+          reqBody: null,
+          curl: "curl --location --request GET 'https://api.banking.com/banking/api/v1/cards/3' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>'",
+          response: "{ \"status\": 200, \"data\": { \"card\": { \"status\": \"FROZEN\" } } }"
+        },
+        {
+          method: "GET", path: "/api/v1/cards/account/{accountNumber}", role: "Bearer JWT: OWNER or STAFF",
+          summary: "[card-service :8083] Paginated cards linked to an account",
+          file: "CardController.java",
+          headers: { "Authorization": "Bearer <owner_or_teller_token>" },
+          reqBody: null,
+          curl: "curl --location --request GET 'https://api.banking.com/banking/api/v1/cards/account/ACC376560979601' \\\n  --header 'Authorization: Bearer <owner_or_teller_token>'",
+          response: "{ \"status\": 200, \"data\": { \"totalElements\": 1 } }"
+        }
       ],
       events: [
         { topic: "account.events.v1", key: "accountNumber", producer: "account-service", consumer: "loan-service & card-service", dlq: "Type-headerless JSON", schema: "{\n  \"eventId\": \"uuid\",\n  \"eventType\": \"ACCOUNT_CREATED | KYC_UPDATED | ACCOUNT_STATUS_CHANGED\",\n  \"accountNumber\": \"ACC376560979601\",\n  \"accountType\": \"SAVINGS\",\n  \"accountStatus\": \"ACTIVE | DORMANT | FROZEN | CLOSED\",\n  \"kycStatus\": \"VERIFIED\",\n  \"correlationId\": \"e2e-T38-8299\"\n}" },
@@ -780,9 +1004,29 @@
                 <tbody id="autoTestBody"><tr><td colspan="8" style="color:var(--muted)">Click <b>▶ Run Automated Test Suite</b> to execute live tests against Kubernetes...</td></tr></tbody>
               </table>
             </div>
-            <div id="autoDetailBox" style="margin-top:12px;display:none">
-              <div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">Selected Check Response Payload</div>
-              <pre id="autoDetailPre" style="max-height:200px"></pre>
+            <div id="autoDetailBox" style="margin-top:14px;display:none;border-top:1px solid var(--border);padding-top:14px">
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+                <div id="autoDetailTitle" style="font-weight:700;font-size:.95rem">Selected Check Wire Details</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button class="btn" id="autoCopyCurlBtn" style="border-color:var(--green);color:#4ade80">📥 Copy Postman cURL (Import → Raw Text)</button>
+                  <button class="btn" id="autoCopyBodyBtn">📋 Copy Request Body</button>
+                  <button class="btn" id="autoCopyTokenBtn">🔑 Copy Bearer Token</button>
+                </div>
+              </div>
+              <div class="grid grid-2">
+                <div>
+                  <div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">1️⃣ Outgoing Request Headers Sent</div>
+                  <pre id="autoDetailHeaders" style="max-height:170px"></pre>
+                  <div style="font-size:.78rem;color:var(--muted);margin:10px 0 4px">2️⃣ Outgoing Request Body JSON</div>
+                  <pre id="autoDetailBody" style="max-height:180px"></pre>
+                </div>
+                <div>
+                  <div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">3️⃣ Postman-Importable cURL Command</div>
+                  <pre id="autoDetailCurl" style="max-height:170px"></pre>
+                  <div style="font-size:.78rem;color:var(--muted);margin:10px 0 4px">4️⃣ Response Status, Headers &amp; Body</div>
+                  <pre id="autoDetailPre" style="max-height:180px"></pre>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -899,13 +1143,31 @@
       // Render APIs, Events, Tables, Errors, Configs, Perf
       $("#apiCards").innerHTML = D.endpoints.map((e, i) => `
         <div class="card" id="api-${i}">
-          <div><span class="pill ${e.method.toLowerCase()}">${esc(e.method)}</span> <code>${esc(e.path)}</code>
-            <button class="btn copy-btn" data-copy="${esc(e.curl)}">Copy cURL</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <div>
+              <span class="pill ${e.method.toLowerCase()}">${esc(e.method)}</span>
+              <code>https://api.banking.com/banking${esc(e.path)}</code>
+              <span class="pill svc-sec" style="margin-left:6px">${esc(e.role || "Bearer JWT")}</span>
+            </div>
+            <div style="display:flex;gap:6px">
+              ${e.reqBody ? `<button class="btn" style="font-size:.74rem;padding:3px 8px" data-copy="${esc(e.reqBody)}">Copy Body</button>` : ""}
+              <button class="btn" style="font-size:.74rem;padding:3px 8px;border-color:var(--green);color:#4ade80" data-copy="${esc(e.curl)}">Copy Postman cURL</button>
+            </div>
           </div>
           <p style="margin:8px 0;color:var(--muted)">${esc(e.summary)} • <code>${esc(e.file)}</code></p>
           <div class="grid grid-2">
-            <div><div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">cURL Command</div><pre>${esc(e.curl)}</pre></div>
-            <div><div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">Sample Response</div><pre>${esc(e.response)}</pre></div>
+            <div>
+              <div style="font-size:.76rem;color:var(--muted);margin-bottom:4px">Request Headers</div>
+              <pre style="margin-bottom:8px">${esc(JSON.stringify(e.headers || {}, null, 2))}</pre>
+              <div style="font-size:.76rem;color:var(--muted);margin-bottom:4px">Request Body JSON</div>
+              <pre>${esc(e.reqBody || "(No request body)")}</pre>
+            </div>
+            <div>
+              <div style="font-size:.76rem;color:var(--muted);margin-bottom:4px">Postman-Importable cURL (Import → Raw Text)</div>
+              <pre style="margin-bottom:8px">${esc(e.curl)}</pre>
+              <div style="font-size:.76rem;color:var(--muted);margin-bottom:4px">Sample Response</div>
+              <pre>${esc(e.response)}</pre>
+            </div>
           </div>
         </div>`).join("");
 
@@ -1467,6 +1729,30 @@
         const rows = [];
         let passN = 0, failN = 0;
 
+        let selectedCheck = null;
+        function showAutoDetail(rec) {
+          selectedCheck = rec;
+          $("#autoDetailBox").style.display = "block";
+          $("#autoDetailTitle").textContent = `Check #${rec.num}: ${rec.method} ${rec.fullUrl} (${rec.layer} — HTTP ${rec.actual})`;
+          $("#autoDetailHeaders").textContent = JSON.stringify(rec.reqHeaders, null, 2);
+          $("#autoDetailBody").textContent = rec.reqBody ? JSON.stringify(rec.reqBody, null, 2) : "(No JSON request body)";
+          $("#autoDetailCurl").textContent = rec.postmanCurl;
+          $("#autoDetailPre").textContent = `Status: HTTP ${rec.actual} (${rec.ms} ms)\nResponse Headers: ${JSON.stringify(rec.respHeaders || {}, null, 2)}\n\n` + (typeof rec.response === "string" ? rec.response : JSON.stringify(rec.response, null, 2));
+        }
+
+        $("#autoCopyCurlBtn").onclick = () => { if (selectedCheck) navigator.clipboard?.writeText(selectedCheck.postmanCurl); };
+        $("#autoCopyBodyBtn").onclick = () => { if (selectedCheck) navigator.clipboard?.writeText(selectedCheck.reqBody ? JSON.stringify(selectedCheck.reqBody, null, 2) : ""); };
+        $("#autoCopyTokenBtn").onclick = () => { if (selectedCheck) navigator.clipboard?.writeText(selectedCheck.bearerToken || ""); };
+
+        function makePostmanCurl(method, url, hdrs, bodyObj) {
+          const lines = [`curl --location --request ${method} '${url}'`];
+          Object.entries(hdrs).forEach(([k, v]) => lines.push(`--header '${k}: ${String(v).replace(/'/g, "'\\''")}'`));
+          if (bodyObj !== null && bodyObj !== undefined) {
+            lines.push(`--data-raw '${JSON.stringify(bodyObj, null, 2).replace(/'/g, "'\\''")}'`);
+          }
+          return lines.join(" \\\n  ");
+        }
+
         async function runCheck(num, layer, desc, method, path, expected, token, payload) {
           const tr = document.createElement("tr");
           tr.style.cursor = "pointer";
@@ -1474,19 +1760,25 @@
           autoBody.appendChild(tr);
           tr.scrollIntoView({ block: "nearest" });
 
+          const fullUrl = base + path;
           const headers = { "X-Correlation-Id": `portal-e2e-${num}-${Date.now()}` };
           if (token) headers["Authorization"] = `Bearer ${token}`;
           if (payload !== null && payload !== undefined) headers["Content-Type"] = "application/json";
 
           const t0 = performance.now();
           let status = 0, txt = "", json = null, errMsg = "";
+          const respHeaders = {};
           try {
-            const res = await fetch(base + path, {
+            const res = await fetch(fullUrl, {
               method,
               headers,
               body: payload != null ? JSON.stringify(payload) : undefined
             });
             status = res.status;
+            ["content-type", "x-correlation-id", "x-trace-id", "access-control-allow-origin"].forEach(h => {
+              const v = res.headers.get(h);
+              if (v) respHeaders[h] = v;
+            });
             txt = await res.text();
             try { json = JSON.parse(txt); } catch {}
           } catch (ex) {
@@ -1501,12 +1793,18 @@
           tds[6].textContent = `${ms} ms`;
           tds[7].innerHTML = ok ? `<span class="pill pass">PASS</span>` : `<span class="pill fail">FAIL</span>`;
 
-          const rec = { num, layer, desc, method, path, expected, actual: status || errMsg, ms, ok, response: json || txt || errMsg };
-          rows.push(rec);
-          tr.onclick = () => {
-            $("#autoDetailBox").style.display = "block";
-            $("#autoDetailPre").textContent = JSON.stringify(rec.response, null, 2);
+          const rec = {
+            num, layer, desc, method, path, fullUrl, expected,
+            actual: status || errMsg, ms, ok,
+            bearerToken: token || "",
+            reqHeaders: headers,
+            reqBody: payload || null,
+            postmanCurl: makePostmanCurl(method, fullUrl, headers, payload),
+            respHeaders,
+            response: json || txt || errMsg
           };
+          rows.push(rec);
+          tr.onclick = () => showAutoDetail(rec);
 
           $("#autoPassCount").textContent = `${passN} Passed`;
           $("#autoFailCount").textContent = `${failN} Failed`;
@@ -1615,9 +1913,10 @@
         }
 
         lastAutoReport = { timestamp: new Date().toISOString(), baseUrl: base, passed: passN, failed: failN, total: rows.length, checks: rows };
+        if (rows.length > 0) showAutoDetail(rows.find(r => !r.ok) || rows[Math.min(13, rows.length - 1)]);
         $("#autoStatusMsg").innerHTML = failN === 0
-          ? `<span style="color:#4ade80;font-weight:700">✅ All ${passN}/${rows.length} End-to-End Security &amp; Business Checks Passed Live!</span> (Click any row to inspect response JSON)`
-          : `<span style="color:#fb7185;font-weight:700">⚠️ ${passN} passed, ${failN} failed.</span> If opened from <code>file://</code>, use same-origin <a href="https://api.banking.com/banking/portal/ARCHITECTURE_PORTAL.html" style="color:var(--accent)">https://api.banking.com/banking/portal/ARCHITECTURE_PORTAL.html</a> to avoid browser <code>Origin: null</code> blocks.`;
+          ? `<span style="color:#4ade80;font-weight:700">✅ All ${passN}/${rows.length} End-to-End Security &amp; Business Checks Passed Live!</span> (Click any row below to inspect Full Request Headers, Body, Postman cURL &amp; Response)`
+          : `<span style="color:#fb7185;font-weight:700">⚠️ ${passN} passed, ${failN} failed.</span> Click any row to inspect full request headers, body, and response.`;
         autoDlBtn.disabled = false;
         autoRunBtn.disabled = false;
         autoRunBtn.textContent = "▶ Run Automated Test Suite (39 Checks)";

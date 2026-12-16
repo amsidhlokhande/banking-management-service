@@ -50,6 +50,16 @@
       "key": "cardId",
       "value": "1",
       "type": "string"
+    },
+    {
+      "key": "registeredUsername",
+      "value": "ananya.customer",
+      "type": "string"
+    },
+    {
+      "key": "customerEmail",
+      "value": "ananya.sharma@example.com",
+      "type": "string"
     }
   ],
   "item": [
@@ -229,6 +239,30 @@
         },
         {
           "name": "Register Customer User",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = Math.floor(1000 + Math.random() * 8999);",
+                  "pm.collectionVariables.set('registeredUsername', 'pmuser' + r);",
+                  "if (!pm.collectionVariables.get('customerEmail')) {",
+                  "  pm.collectionVariables.set('customerEmail', 'pmuser.' + r + '@example.com');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Customer registered (201)', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "auth": { "type": "noauth" },
             "method": "POST",
@@ -237,13 +271,47 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"ananya.customer\",\n  \"password\": \"Customer@123\",\n  \"fullName\": \"Ananya Sharma\",\n  \"email\": \"ananya.sharma@example.com\",\n  \"customerId\": \"CUST-ANANYA-01\"\n}",
+              "raw": "{\n  \"username\": \"{{registeredUsername}}\",\n  \"password\": \"Customer@123\",\n  \"fullName\": \"Postman Registered Customer\",\n  \"email\": \"{{customerEmail}}\",\n  \"customerId\": \"{{customerId}}\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/auth/register",
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Password Login - Registered Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registered customer token issued (200)', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "if (json.access_token) pm.collectionVariables.set('accessToken', json.access_token);",
+                  "if (json.refresh_token) pm.collectionVariables.set('refreshToken', json.refresh_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"password\",\n  \"client_id\": \"banking-portal-client\",\n  \"client_secret\": \"banking-portal-secret\",\n  \"username\": \"{{registeredUsername}}\",\n  \"password\": \"Customer@123\",\n  \"scope\": \"openid banking.read banking.write\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/oauth2/token",
+              "host": ["{{baseUrl}}"],
+              "path": ["oauth2", "token"]
             }
           }
         },
@@ -294,6 +362,22 @@
           "name": "Open Savings Account + KYC",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r4 = Math.floor(1000 + Math.random() * 8999);",
+                  "const r8 = Math.floor(10000000 + Math.random() * 89999999);",
+                  "const r9 = Math.floor(100000000 + Math.random() * 899999999);",
+                  "const email = 'aarav.' + r4 + '@example.com';",
+                  "pm.variables.set('dynPan', 'ABCPD' + r4 + 'E');",
+                  "pm.variables.set('dynAadhaar', '456' + r9);",
+                  "pm.variables.set('dynPhone', '+9198' + r8);",
+                  "pm.collectionVariables.set('customerEmail', email);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -316,7 +400,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"accountType\": \"SAVINGS\",\n  \"fullName\": \"Aarav Sharma\",\n  \"email\": \"aarav.sharma.pm1@example.com\",\n  \"phone\": \"+919876543210\",\n  \"dateOfBirth\": \"1993-06-15\",\n  \"panNumber\": \"ABCPD1234E\",\n  \"aadhaarNumber\": \"456789012345\",\n  \"address\": \"Flat 402, Baner High Street, Pune 411045\",\n  \"initialDeposit\": 25000.00\n}",
+              "raw": "{\n  \"accountType\": \"SAVINGS\",\n  \"fullName\": \"Aarav Sharma\",\n  \"email\": \"{{customerEmail}}\",\n  \"phone\": \"{{dynPhone}}\",\n  \"dateOfBirth\": \"1993-06-15\",\n  \"panNumber\": \"{{dynPan}}\",\n  \"aadhaarNumber\": \"{{dynAadhaar}}\",\n  \"address\": \"Flat 402, Baner High Street, Pune 411045\",\n  \"initialDeposit\": 25000.00\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -330,6 +414,22 @@
         {
           "name": "Open Current Account + KYC",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r4 = Math.floor(1000 + Math.random() * 8999);",
+                  "const r8 = Math.floor(10000000 + Math.random() * 89999999);",
+                  "const r9 = Math.floor(100000000 + Math.random() * 899999999);",
+                  "const email = 'meera.ent.' + r4 + '@example.com';",
+                  "pm.variables.set('dynPan', 'EFGHI' + r4 + 'J');",
+                  "pm.variables.set('dynAadhaar', '789' + r9);",
+                  "pm.variables.set('dynPhone', '+9198' + r8);",
+                  "pm.collectionVariables.set('customerEmail', email);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -353,7 +453,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"accountType\": \"CURRENT\",\n  \"fullName\": \"Meera Enterprises Pvt Ltd\",\n  \"email\": \"meera.enterprises.pm2@example.com\",\n  \"phone\": \"+919822001122\",\n  \"dateOfBirth\": \"1989-11-20\",\n  \"panNumber\": \"EFGHI5678J\",\n  \"aadhaarNumber\": \"789012345678\",\n  \"address\": \"Plot 18, Hinjewadi Phase 2, Pune 411057\",\n  \"initialDeposit\": 75000.00\n}",
+              "raw": "{\n  \"accountType\": \"CURRENT\",\n  \"fullName\": \"Meera Enterprises Pvt Ltd\",\n  \"email\": \"{{customerEmail}}\",\n  \"phone\": \"{{dynPhone}}\",\n  \"dateOfBirth\": \"1989-11-20\",\n  \"panNumber\": \"{{dynPan}}\",\n  \"aadhaarNumber\": \"{{dynAadhaar}}\",\n  \"address\": \"Plot 18, Hinjewadi Phase 2, Pune 411057\",\n  \"initialDeposit\": 75000.00\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -408,7 +508,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"updated.kyc.pm@example.com\",\n  \"phone\": \"+919876500099\",\n  \"address\": \"Tower B-901, Magarpatta City, Pune 411028\",\n  \"kycStatus\": \"VERIFIED\"\n}",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"phone\": \"+919876500099\",\n  \"address\": \"Tower B-901, Magarpatta City, Pune 411028\",\n  \"kycStatus\": \"VERIFIED\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Banking Management — Step-by-Step Interactive API &amp; OAuth 2.0 Testing Guide</title>
+  <title>Banking Management — Transparent API &amp; OAuth 2.0 Step-by-Step Guide (HTML + Postman)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -42,63 +42,53 @@
       line-height: 1.55;
     }
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: rgba(11, 16, 32, 0.94);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(11, 16, 32, 0.95); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 12px 24px;
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     }
     [data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.96); }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.03rem; }
     .brand-badge {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #fff; font-size: 0.72rem; padding: 2px 9px; border-radius: 999px; font-weight: 700;
     }
     .btn {
       border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
-      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600;
-      transition: all .15s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 0.81rem; font-weight: 600;
+      transition: all .15s; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
     }
     .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.xs { padding: 3px 8px; font-size: 0.74rem; }
     .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border: none; }
     .btn.green { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.5); color: #4ade80; }
     .btn.amber { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.5); color: #fbbf24; }
-    .container { max-width: 1440px; margin: 0 auto; padding: 24px 24px 80px; }
+    .container { max-width: 1520px; margin: 0 auto; padding: 22px 24px 80px; }
     .layout { display: grid; grid-template-columns: 280px 1fr; gap: 22px; align-items: start; }
     .sidebar {
       position: sticky; top: 74px; max-height: calc(100vh - 90px); overflow-y: auto;
-      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
     }
     .nav-item {
       display: flex; align-items: center; justify-content: space-between;
       padding: 7px 10px; border-radius: 8px; color: var(--muted); text-decoration: none;
-      font-size: 0.83rem; margin-bottom: 4px; border: 1px solid transparent;
+      font-size: 0.81rem; margin-bottom: 4px; border: 1px solid transparent;
     }
     .nav-item:hover { background: rgba(56, 189, 248, 0.1); color: var(--accent); border-color: rgba(56,189,248,0.25); }
     .card {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
       padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px;
     }
-    .state-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px;
-    }
-    .state-box {
-      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
-    }
-    .state-box label { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
+    .state-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }
+    .state-box { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+    .state-box label { display: flex; justify-content: space-between; align-items: center; font-size: 0.71rem; color: var(--muted); font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
     .state-box input {
       width: 100%; background: var(--bg-code); color: var(--text); border: 1px solid var(--border);
-      border-radius: 6px; padding: 6px 8px; font-family: "Fira Code", Consolas, monospace; font-size: 0.79rem;
+      border-radius: 6px; padding: 6px 8px; font-family: "Fira Code", Consolas, monospace; font-size: 0.78rem;
     }
     .pill {
-      display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.73rem;
-      font-weight: 700; border: 1px solid var(--border); margin-right: 6px;
+      display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem;
+      font-weight: 700; border: 1px solid var(--border); margin-right: 5px;
     }
     .pill.get { background: rgba(34,197,94,0.14); color: #4ade80; border-color: rgba(34,197,94,0.4); }
     .pill.post { background: rgba(56,189,248,0.14); color: #38bdf8; border-color: rgba(56,189,248,0.4); }
@@ -111,51 +101,59 @@
     .pill.pass { background: rgba(34,197,94,0.2); color: #4ade80; border-color: #22c55e; }
     .pill.fail { background: rgba(244,63,94,0.2); color: #fb7185; border-color: #f43f5e; }
     .phase-header {
-      margin: 28px 0 12px; padding: 12px 16px; border-radius: 12px;
-      background: linear-gradient(90deg, rgba(56,189,248,0.12), rgba(168,85,247,0.08));
+      margin: 26px 0 12px; padding: 12px 16px; border-radius: 12px;
+      background: linear-gradient(90deg, rgba(56,189,248,0.14), rgba(168,85,247,0.08));
       border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
     }
     .step-card {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px 18px; margin-bottom: 14px; transition: border-color .2s;
+      padding: 18px; margin-bottom: 16px; transition: border-color .2s;
     }
-    .step-card.status-pass { border-color: rgba(34, 197, 94, 0.7); }
-    .step-card.status-fail { border-color: rgba(244, 63, 94, 0.8); }
-    .step-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .step-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+    .step-card.status-pass { border-color: rgba(34, 197, 94, 0.72); }
+    .step-card.status-fail { border-color: rgba(244, 63, 94, 0.85); }
+    .step-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .url-bar {
+      margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--bg-code);
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-family: "Fira Code", Consolas, monospace; font-size: 0.82rem;
+    }
+    .pane-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+    .pane-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; font-size: 0.76rem; color: var(--muted); font-weight: 700; }
     textarea.req-editor {
-      width: 100%; min-height: 125px; background: var(--bg-code); color: #e2e8f0;
+      width: 100%; min-height: 118px; background: var(--bg-code); color: #e2e8f0;
       border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
-      font-family: "Fira Code", Consolas, monospace; font-size: 0.79rem; resize: vertical;
+      font-family: "Fira Code", Consolas, monospace; font-size: 0.78rem; resize: vertical;
     }
-    pre.resp-view {
-      margin: 0; min-height: 125px; max-height: 240px; overflow: auto;
+    textarea.hdr-editor { min-height: 88px; }
+    pre.wire-view {
+      margin: 0; max-height: 220px; overflow: auto;
       background: var(--bg-code); color: #cbd5e1; border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 12px; font-family: "Fira Code", Consolas, monospace; font-size: 0.79rem;
+      border-radius: 10px; padding: 10px 12px; font-family: "Fira Code", Consolas, monospace; font-size: 0.77rem;
+      white-space: pre-wrap; word-break: break-word;
     }
     .banner {
-      padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.88rem;
-      border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1);
+      padding: 12px 16px; border-radius: 10px; margin-bottom: 14px; font-size: 0.86rem;
+      border: 1px solid rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.08);
     }
-    .banner.ok { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.1); }
+    .banner.ok { border-color: rgba(34, 197, 94, 0.5); background: rgba(34, 197, 94, 0.1); }
     .banner.err { border-color: rgba(244, 63, 94, 0.5); background: rgba(244, 63, 94, 0.12); }
-    @media (max-width: 980px) {
+    @media (max-width: 1020px) {
       .layout { grid-template-columns: 1fr; }
       .sidebar { position: static; max-height: none; }
-      .step-grid { grid-template-columns: 1fr; }
+      .pane-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span>🛡️ Banking API &amp; OAuth 2.0 Step-by-Step Testing Workbench</span>
-      <span class="brand-badge">Live Runner + Postman + cURL</span>
+      <span>🛡️ Full Wire-Transparent API &amp; OAuth 2.0 Testing Guide</span>
+      <span class="brand-badge">HTML Runner + Postman Copy-Paste Ready</span>
     </div>
     <div style="display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap">
-      <button class="btn primary" id="runAllBtn">▶ Run All 26 Steps Automatically</button>
+      <button class="btn primary" id="runAllBtn">▶ Run All 26 Steps Sequentially</button>
       <button class="btn green" id="checkTlsBtn">🔌 Check Gateway &amp; TLS</button>
-      <button class="btn amber" id="newRandomBtn">🎲 New Customer Seed</button>
+      <button class="btn amber" id="newRandomBtn">🎲 Fresh Unique PAN/Aadhaar/Email</button>
       <button class="btn" id="resetStateBtn">↺ Reset</button>
       <a class="btn" href="ARCHITECTURE_PORTAL.html">🗺️ Architecture Portal</a>
       <button class="btn" id="themeBtn">🌗 Theme</button>
@@ -164,17 +162,16 @@
 
   <div class="container">
     <div id="connectivityBanner" class="banner">
-      <b>Before running live calls from Chrome:</b> All requests target <code>https://api.banking.com/banking</code> (or switch <code>baseUrl</code> below).
-      Click <b>🔌 Check Gateway &amp; TLS</b> first — if Chrome shows a certificate prompt for self-signed TLS, open
-      <a href="https://api.banking.com/banking/.well-known/openid-configuration" target="_blank" style="color:var(--accent)">https://api.banking.com/banking/.well-known/openid-configuration</a>
-      once and click <i>Advanced → Proceed</i> (or import <code>%TEMP%\api-gateway.cer</code>). Every step also works via Postman or the copyable <code>curl.exe</code> command.
+      <b>Zero-Confusion Workflow (HTML + Postman 100% Aligned):</b> Every step below displays the <b>exact URL</b>, <b>exact Request Headers</b> (including the real full <code>Authorization: Bearer eyJ...</code> JWT), <b>exact JSON Request Body</b>, and a <b>Postman-Importable cURL</b> command.<br/>
+      <b>How to run any step directly in Postman:</b> Click <b>📥 Copy Postman cURL</b> on that step → open Postman → click <b>Import</b> → paste into the box → Postman automatically fills Method, URL, Headers, and Body → click <b>Send</b>!
+      <span style="color:var(--amber)"> (For <code>Open Savings Account</code> / <code>Register Customer</code>, click <b>🎲 Fresh Unique</b> first if copying after already running the step in HTML, so PAN/Email do not duplicate with HTTP 409.)</span>
     </div>
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <div>
-          <h2 style="margin:0;font-size:1.15rem">🔑 Live Session Vault (Auto-Populated as You Step Through)</h2>
-          <div style="color:var(--muted);font-size:0.84rem">Tokens and IDs created in earlier steps automatically inject into downstream Account, Loan, Card, and Refresh requests.</div>
+          <h2 style="margin:0;font-size:1.12rem">🔑 Live Session State &amp; Tokens (Injected Into Headers &amp; Postman cURLs Automatically)</h2>
+          <div style="color:var(--muted);font-size:0.83rem">Once you run Step 1.1 (Teller) or Step 2.4 (Owner), all downstream Request Headers &amp; Postman cURL blocks update immediately with the real JWT and IDs.</div>
         </div>
         <div id="progressSummary" style="font-weight:700;font-size:0.95rem">0 / 26 Steps Passed</div>
       </div>
@@ -185,51 +182,51 @@
           <input id="var_baseUrl" value="https://api.banking.com/banking" />
         </div>
         <div class="state-box">
-          <label>accountNumber (Auto-saved at Step 2.2)</label>
+          <label>accountNumber (Step 2.2)</label>
           <input id="var_accountNumber" value="ACC972707919731" />
         </div>
         <div class="state-box">
-          <label>customerId (Auto-saved at Step 2.2)</label>
+          <label>customerId (Step 2.2)</label>
           <input id="var_customerId" value="CUST-021E9D3B" />
         </div>
         <div class="state-box">
-          <label>loanNumber (Auto-saved at Step 3.1)</label>
+          <label>loanNumber (Step 3.1)</label>
           <input id="var_loanNumber" value="" placeholder="LN-..." />
         </div>
         <div class="state-box">
-          <label>cardId (Auto-saved at Step 4.1)</label>
+          <label>cardId (Step 4.1)</label>
           <input id="var_cardId" value="1" />
         </div>
         <div class="state-box">
           <label>Registered Customer Username</label>
-          <input id="var_regUser" value="" placeholder="Auto-generated" />
+          <input id="var_regUser" value="" />
         </div>
         <div class="state-box">
-          <label>tellerAccessToken (Staff JWT)</label>
+          <label><span>tellerAccessToken</span> <button class="btn xs" onclick="copyVar('tellerToken', this)">Copy JWT</button></label>
           <input id="var_tellerToken" value="" placeholder="Run Step 1.1" />
         </div>
         <div class="state-box">
-          <label>tellerRefreshToken (Rotating)</label>
+          <label><span>tellerRefreshToken</span> <button class="btn xs" onclick="copyVar('tellerRefresh', this)">Copy</button></label>
           <input id="var_tellerRefresh" value="" placeholder="Run Step 1.1" />
         </div>
         <div class="state-box">
-          <label>ownerAccessToken (Customer JWT)</label>
+          <label><span>ownerAccessToken</span> <button class="btn xs" onclick="copyVar('ownerToken', this)">Copy JWT</button></label>
           <input id="var_ownerToken" value="" placeholder="Run Step 2.4" />
         </div>
         <div class="state-box">
-          <label>rohitAccessToken (Intruder JWT)</label>
+          <label><span>rohitAccessToken</span> <button class="btn xs" onclick="copyVar('rohitToken', this)">Copy JWT</button></label>
           <input id="var_rohitToken" value="" placeholder="Run Step 1.3" />
         </div>
       </div>
 
       <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap;font-size:0.8rem;color:var(--muted)" id="jwtInspector">
-        <span><b>JWT Claims Decoder:</b> Login as Teller or Customer to inspect active roles &amp; customerId claims.</span>
+        <span><b>JWT Claims Decoder:</b> Login in Steps 1.1 / 1.3 / 2.4 to inspect decoded <code>sub</code>, <code>roles</code>, and <code>customerId</code>.</span>
       </div>
     </div>
 
     <div class="layout">
       <aside class="sidebar">
-        <div style="font-weight:700;font-size:0.85rem;margin-bottom:10px;color:var(--accent)">STEP-BY-STEP EXECUTION ORDER</div>
+        <div style="font-weight:700;font-size:0.82rem;margin-bottom:8px;color:var(--accent)">CHRONOLOGICAL API ORDER</div>
         <div id="sidebarSteps"></div>
       </aside>
       <main id="stepsContainer"></main>
@@ -237,15 +234,15 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "banking_step_tester_state_v1";
+    const STORAGE_KEY = "banking_step_tester_state_v2";
 
     function generateSeed() {
       const r4 = Math.floor(1000 + Math.random() * 8999);
       const r8 = Math.floor(10000000 + Math.random() * 89999999);
       const r9 = Math.floor(100000000 + Math.random() * 899999999);
       return {
-        pan: `E2ETP${r4}`.replace("2", "A") + "K",
         suffix: r4,
+        pan: `STEPZ${r4}K`,
         aadhaar: `888${r9}`,
         phone: `+9198${r8}`,
         email: `step.user.${r4}@example.com`,
@@ -253,13 +250,7 @@
       };
     }
 
-    function safePan(r4) {
-      return `ABCDE${r4}F`.slice(0, 5) + r4 + "K";
-    }
-
     const initialSeed = generateSeed();
-    initialSeed.pan = `STEPZ${initialSeed.suffix}K`;
-
     const state = {
       baseUrl: "https://api.banking.com/banking",
       accountNumber: "ACC972707919731",
@@ -271,6 +262,7 @@
       phone: initialSeed.phone,
       pan: initialSeed.pan,
       aadhaar: initialSeed.aadhaar,
+      suffix: initialSeed.suffix,
       tellerToken: "",
       tellerRefresh: "",
       oldTellerRefresh: "",
@@ -286,8 +278,7 @@
     } catch {}
 
     function saveState() {
-      const toSave = { ...state, results: {} };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, results: {} }));
     }
 
     const STEPS = [
@@ -297,30 +288,30 @@
           {
             id: "0.1", title: "OIDC Discovery Document", method: "GET", path: "/.well-known/openid-configuration",
             actor: "PUBLIC", expected: 200, postman: "Gateway / OIDC Discovery",
-            why: "Verifies https://api.banking.com routes public metadata from key-manager-service without a token and confirms TLS trust.",
+            why: "Public metadata endpoint exposed by key-manager-service through api-gateway. No Authorization header required.",
             body: null
           },
           {
             id: "0.2", title: "Fetch Public RSA-2048 JWKS Keys", method: "GET", path: "/oauth2/jwks",
             actor: "PUBLIC", expected: 200, postman: "Key-Manager-Service / Get JWKS Public Keys",
-            why: "Exposes the public RSA keys used by api-gateway and all business microservices to verify JWT signatures locally.",
+            why: "Public RSA keys downloaded and cached by api-gateway & resource servers to verify JWT signatures statelessly.",
             body: null
           },
           {
-            id: "0.3", title: "Security Check: Call Business API Without Token -> Expect 401", method: "GET", path: "/api/v1/accounts",
-            actor: "NOAUTH", expected: 401, postman: "(Negative Check — Disable Auth Header)",
-            why: "Proves api-gateway blocks anonymous calls at the edge with 8-key JSON HTTP 401 ERR_UNAUTHORIZED before reaching account-service.",
+            id: "0.3", title: "Security Check: Business API Without Token -> Expect 401", method: "GET", path: "/api/v1/accounts",
+            actor: "NOAUTH", expected: 401, postman: "(Negative Check — Send with No Auth Header)",
+            why: "Sent deliberately with NO Authorization header so api-gateway rejects it at the edge with 8-key JSON HTTP 401 ERR_UNAUTHORIZED.",
             body: null
           }
         ]
       },
       {
-        phase: "Phase 1 — Authenticate Staff & Baseline Users (OAuth 2.0 Password & Client Credentials)",
+        phase: "Phase 1 — Authenticate Staff & Baseline Users (OAuth 2.0 Token Issuance)",
         steps: [
           {
             id: "1.1", title: "Login as Senior Bank Teller (teller1)", method: "POST", path: "/oauth2/token",
             actor: "PUBLIC", expected: 200, postman: "Key-Manager-Service / Password Login - Teller (Staff)",
-            why: "Authenticates teller1 (ROLE_BANK_TELLER, ROLE_KYC_OFFICER, ROLE_LOAN_OFFICER, ROLE_CARD_OFFICER) and stores tellerAccessToken + tellerRefreshToken.",
+            why: "Exchanges teller1 credentials for a Bearer JWT access_token + single-use refresh_token. Roles: BANK_TELLER, KYC_OFFICER, LOAN_OFFICER, CARD_OFFICER.",
             body: () => ({
               grant_type: "password", client_id: "banking-portal-client", client_secret: "banking-portal-secret",
               username: "teller1", password: "BankTeller@123", scope: "openid banking.read banking.write"
@@ -331,15 +322,15 @@
             }
           },
           {
-            id: "1.2", title: "Inspect Active Teller Token Claims (/userinfo)", method: "GET", path: "/api/v1/auth/userinfo",
+            id: "1.2", title: "Inspect Active Teller Claims (/userinfo)", method: "GET", path: "/api/v1/auth/userinfo",
             actor: "TELLER", expected: 200, postman: "Key-Manager-Service / Get UserInfo (Current Token)",
-            why: "Verifies the Bearer JWT contains staff roles and issuer metadata.",
+            why: "Sends Teller Bearer JWT in Authorization header and echoes decoded username, roles, and scopes.",
             body: null
           },
           {
-            id: "1.3", title: "Login as Intruder/Other Customer (rohit.customer)", method: "POST", path: "/oauth2/token",
+            id: "1.3", title: "Login as Second Customer (rohit.customer)", method: "POST", path: "/oauth2/token",
             actor: "PUBLIC", expected: 200, postman: "Key-Manager-Service / Password Login - Rohit (Other Customer)",
-            why: "Logs in a second customer (CUST-ROHIT-002) so we can verify cross-customer isolation (HTTP 403) on Accounts, Loans, and Cards.",
+            why: "Obtains customer token for CUST-ROHIT-002 to prove cross-customer isolation returns HTTP 403 ERR_FORBIDDEN.",
             body: () => ({
               grant_type: "password", client_id: "banking-portal-client", client_secret: "banking-portal-secret",
               username: "rohit.customer", password: "Customer@123", scope: "openid banking.read banking.write"
@@ -349,7 +340,7 @@
           {
             id: "1.4", title: "Service-to-Service Token (client_credentials)", method: "POST", path: "/oauth2/token",
             actor: "PUBLIC", expected: 200, postman: "Key-Manager-Service / Client Credentials - S2S Token",
-            why: "Issues a non-human ROLE_SERVICE token for internal service callers.",
+            why: "Issues a non-user machine token (ROLE_SERVICE) used for inter-service calls like /validation.",
             body: () => ({
               grant_type: "client_credentials", client_id: "loan-service-client", client_secret: "loan-service-secret", scope: "internal.read"
             }),
@@ -358,12 +349,12 @@
         ]
       },
       {
-        phase: "Phase 2 — Account Opening, Customer Registration, KYC & Ledger (account-service)",
+        phase: "Phase 2 — Account Opening, Registration, KYC & Ledger (account-service)",
         steps: [
           {
             id: "2.1", title: "RBAC Check: Customer Tries Opening Account -> Expect 403", method: "POST", path: "/api/v1/accounts",
-            actor: "INTRUDER", expected: 403, postman: "(Negative RBAC — Use Customer Token)",
-            why: "Only Teller/KYC/Admin roles may open accounts. Sending a ROLE_CUSTOMER token must fail with 403 ERR_FORBIDDEN.",
+            actor: "INTRUDER", expected: 403, postman: "(Negative RBAC — Login as Customer First, Then Send)",
+            why: "Sends a ROLE_CUSTOMER Bearer token to POST /api/v1/accounts. @PreAuthorize blocks non-staff with 403 ERR_FORBIDDEN.",
             body: () => ({
               accountType: "SAVINGS", fullName: "Unauthorized Test", email: `unauth.${state.suffix}@example.com`,
               phone: state.phone, dateOfBirth: "1994-05-12", panNumber: state.pan, aadhaarNumber: state.aadhaar,
@@ -373,7 +364,8 @@
           {
             id: "2.2", title: "Teller Opens Savings Account + Full KYC", method: "POST", path: "/api/v1/accounts",
             actor: "TELLER", expected: 201, postman: "Account-Service / Open Savings Account + KYC",
-            why: "Creates a live Savings account in account_db (status ACTIVE, kycStatus PENDING) and auto-saves accountNumber + customerId.",
+            uniqueStep: true,
+            why: "Uses Teller Bearer JWT. Persists account in account_db (ACTIVE, kycStatus=PENDING) and saves accountNumber + customerId. Unique fields: email, panNumber, aadhaarNumber.",
             body: () => ({
               accountType: "SAVINGS", fullName: `Step Customer ${state.suffix}`, email: state.email,
               phone: state.phone, dateOfBirth: "1994-05-12", panNumber: state.pan, aadhaarNumber: state.aadhaar,
@@ -385,9 +377,10 @@
             }
           },
           {
-            id: "2.3", title: "Register Login User Linked to New customerId", method: "POST", path: "/api/v1/auth/register",
+            id: "2.3", title: "Register Customer Login Linked to New customerId", method: "POST", path: "/api/v1/auth/register",
             actor: "PUBLIC", expected: 201, postman: "Key-Manager-Service / Register Customer User",
-            why: "Binds a self-service customer login username to the newly created customerId so ownership checks match.",
+            uniqueStep: true,
+            why: "Registers username & email linked to customerId from Step 2.2 so subsequent JWT tokens embed that exact customerId claim.",
             body: () => ({
               username: state.regUser, password: "Customer@123", fullName: `Step Customer ${state.suffix}`,
               email: state.email, customerId: state.customerId
@@ -395,8 +388,8 @@
           },
           {
             id: "2.4", title: "Login as New Customer Owner (Captures ownerAccessToken)", method: "POST", path: "/oauth2/token",
-            actor: "PUBLIC", expected: 200, postman: "Key-Manager-Service / Password Login - Meera (or Registered User)",
-            why: "Obtains a ROLE_CUSTOMER JWT containing customerId=" + "{{customerId}}" + " for all customer self-service calls.",
+            actor: "PUBLIC", expected: 200, postman: "Key-Manager-Service / Password Login - Registered Customer",
+            why: "Obtains ownerAccessToken (ROLE_CUSTOMER + customerId claim) for all customer self-service operations.",
             body: () => ({
               grant_type: "password", client_id: "banking-portal-client", client_secret: "banking-portal-secret",
               username: state.regUser, password: "Customer@123", scope: "openid banking.read banking.write"
@@ -406,36 +399,36 @@
           {
             id: "2.5", title: "RBAC Check: Customer Cannot Self-Verify KYC -> Expect 403", method: "PUT",
             path: () => `/api/v1/accounts/${state.accountNumber}/kyc`,
-            actor: "OWNER", expected: 403, postman: "(Negative RBAC — Customer Token on PUT /kyc)",
-            why: "Prevents customers from marking their own KYC VERIFIED.",
+            actor: "OWNER", expected: 403, postman: "(Negative RBAC — Owner Token on PUT /kyc)",
+            why: "Even the account owner cannot self-verify KYC. Only Teller / KYC Officer / Admin can verify KYC.",
             body: () => ({ email: state.email, phone: state.phone, address: "Koramangala, Bengaluru", kycStatus: "VERIFIED" })
           },
           {
             id: "2.6", title: "Teller Verifies Customer KYC (Unlocks Loans & Cards)", method: "PUT",
             path: () => `/api/v1/accounts/${state.accountNumber}/kyc`,
-            actor: "TELLER", expected: 200, postman: "Account-Service / Update & Verify Customer KYC",
-            why: "Transitions KYC status to VERIFIED so Loan and Card eligibility checks pass.",
+            actor: "TELLER", expected: 200, postman: "Account-Service / Update Customer KYC",
+            why: "Teller JWT sets kycStatus=VERIFIED, making the account eligible for loan applications and card issuance.",
             body: () => ({ email: state.email, phone: state.phone, address: "Koramangala, Bengaluru", kycStatus: "VERIFIED" })
           },
           {
             id: "2.7", title: "Ownership Check: Intruder Rohit Cannot View Account -> Expect 403", method: "GET",
             path: () => `/api/v1/accounts/${state.accountNumber}`,
-            actor: "INTRUDER", expected: 403, postman: "(Negative Ownership — Rohit Token)",
-            why: "Proves account-service blocks another customer even with a valid JWT.",
+            actor: "INTRUDER", expected: 403, postman: "(Negative Ownership — Rohit Token on GET Account)",
+            why: "Rohit has a valid ROLE_CUSTOMER token, but his customerId != account.customerId -> account-service returns 403 ERR_FORBIDDEN.",
             body: null
           },
           {
-            id: "2.8", title: "Owner Reads Own Account & Credits ₹15,000", method: "POST",
+            id: "2.8", title: "Owner Credits ₹15,000 into Own Account", method: "POST",
             path: () => `/api/v1/accounts/${state.accountNumber}/transactions`,
-            actor: "OWNER", expected: 201, postman: "Account-Service / Deposit Money (CREDIT)",
-            why: "Owner transacts on own Savings account (₹50,000 -> ₹65,000).",
+            actor: "OWNER", expected: 201, postman: "Account-Service / Process Credit Transaction",
+            why: "Owner JWT matches account.customerId -> balance updates from ₹50,000 to ₹65,000.",
             body: () => ({ txnType: "CREDIT", amount: 15000.00, channel: "API", description: "Salary deposit" })
           },
           {
-            id: "2.9", title: "Owner Lists Own Accounts (Scoped Automatically to Owner)", method: "GET",
+            id: "2.9", title: "Owner Lists Own Accounts (Scoped Automatically)", method: "GET",
             path: "/api/v1/accounts?page=0&size=20",
-            actor: "OWNER", expected: 200, postman: "Account-Service / List Bank Accounts",
-            why: "Customer tokens automatically filter GET /api/v1/accounts to only their own customerId rows.",
+            actor: "OWNER", expected: 200, postman: "Account-Service / List Accounts (Paginated)",
+            why: "Customer tokens automatically scope list results to ONLY their own customerId rows.",
             body: null
           }
         ]
@@ -444,10 +437,10 @@
         phase: "Phase 3 — Loan Origination, Disbursement, EMI & Foreclosure (loan-service)",
         steps: [
           {
-            id: "3.1", title: "Owner Applies for Personal Loan (Bearer Relay to account-service)", method: "POST",
+            id: "3.1", title: "Owner Applies for Personal Loan (Bearer Relay)", method: "POST",
             path: "/api/v1/loans/apply",
             actor: "OWNER", expected: 201, postman: "Loan-Service / Apply Personal Loan",
-            why: "loan-service relays your Bearer JWT to account-service GET /validation, verifies KYC+ownership, computes EMI, and returns loanNumber.",
+            why: "loan-service relays your exact Authorization Bearer JWT to account-service /validation, verifies KYC & ownership, and saves loanNumber.",
             body: () => ({
               accountNumber: state.accountNumber, customerId: state.customerId, loanType: "PERSONAL",
               principalAmount: 120000.00, tenureMonths: 12
@@ -456,83 +449,83 @@
           },
           {
             id: "3.2", title: "RBAC Check: Customer Cannot Self-Disburse Loan -> Expect 403", method: "POST",
-            path: () => `/api/v1/loans/${state.loanNumber}/disburse`,
-            actor: "OWNER", expected: 403, postman: "(Negative RBAC — Customer Token on Disburse)",
+            path: () => `/api/v1/loans/${state.loanNumber || 'LN-MISSING'}/disburse`,
+            actor: "OWNER", expected: 403, postman: "(Negative RBAC — Owner Token on Disburse)",
             why: "Only BANK_TELLER / LOAN_OFFICER / ADMIN roles may disburse loans.",
             body: null
           },
           {
             id: "3.3", title: "Teller Disburses Loan (Publishes LOAN_DISBURSED Event)", method: "POST",
-            path: () => `/api/v1/loans/${state.loanNumber}/disburse`,
+            path: () => `/api/v1/loans/${state.loanNumber || 'LN-MISSING'}/disburse`,
             actor: "TELLER", expected: 200, postman: "Loan-Service / Disburse Loan",
-            why: "Transitions loan to DISBURSED and emits Kafka event so account-service credits the customer's bank balance automatically.",
+            why: "Uses Teller Bearer JWT. Transitions loan APPLIED -> DISBURSED and emits Kafka LOAN_DISBURSED event.",
             body: null
           },
           {
-            id: "3.4", title: "Owner Pays 1st EMI + Intruder Read Blocked Check", method: "POST",
-            path: () => `/api/v1/loans/${state.loanNumber}/repay-emi`,
+            id: "3.4", title: "Owner Pays 1st EMI Installment", method: "POST",
+            path: () => `/api/v1/loans/${state.loanNumber || 'LN-MISSING'}/repay-emi`,
             actor: "OWNER", expected: 200, postman: "Loan-Service / Repay Monthly EMI",
-            why: "Applies 1st installment against principal + interest and increments repayment ledger.",
+            why: "Applies 1st EMI payment against principal & interest using owner JWT.",
             body: () => ({ paymentChannel: "UPI", remarks: "First EMI payment" })
           },
           {
-            id: "3.5", title: "Ownership Check: Rohit Tries Reading Owner Loan -> Expect 403", method: "GET",
-            path: () => `/api/v1/loans/${state.loanNumber}`,
+            id: "3.5", title: "Ownership Check: Rohit Cannot Read Owner Loan -> Expect 403", method: "GET",
+            path: () => `/api/v1/loans/${state.loanNumber || 'LN-MISSING'}`,
             actor: "INTRUDER", expected: 403, postman: "(Negative Ownership — Rohit Token on Loan GET)",
-            why: "Verifies post-cache ownership guard inside LoanController blocks unauthorized customers.",
+            why: "Post-cache customerId ownership check rejects intruder with 403 ERR_FORBIDDEN.",
             body: null
           },
           {
             id: "3.6", title: "Owner Forecloses Loan Early", method: "POST",
-            path: () => `/api/v1/loans/${state.loanNumber}/foreclose`,
+            path: () => `/api/v1/loans/${state.loanNumber || 'LN-MISSING'}/foreclose`,
             actor: "OWNER", expected: 200, postman: "Loan-Service / Foreclose Loan Early",
-            why: "Clears remaining principal + foreclosure fee and sets loan status to CLOSED.",
+            why: "Settles remaining principal + foreclosure fee and marks loan CLOSED.",
             body: null
           }
         ]
       },
       {
-        phase: "Phase 4 — Debit/Credit Card Issuance, PIN Activation & Spend Controls (card-service)",
+        phase: "Phase 4 — Card Issuance, PIN Activation, Limits & Spend (card-service)",
         steps: [
           {
             id: "4.1", title: "Teller Issues New Debit Card (Customer Gets 403)", method: "POST",
             path: "/api/v1/cards/issue",
             actor: "TELLER", expected: 201, postman: "Card-Service / Issue Debit Card",
-            why: "Staff validates account KYC eligibility via account-service and issues card in INACTIVE state; saves cardId.",
+            why: "Uses Teller Bearer JWT. Relays token to account-service for KYC check and issues INACTIVE card.",
             body: () => ({ accountNumber: state.accountNumber, cardType: "DEBIT", cardNetwork: "VISA", requestedDailyLimit: 50000.00 }),
             onSuccess: (json) => { if (json?.data?.id) state.cardId = String(json.data.id); }
           },
           {
             id: "4.2", title: "Owner Activates Card & Configures 4-Digit PIN", method: "POST",
             path: () => `/api/v1/cards/${state.cardId}/activate`,
-            actor: "OWNER", expected: 200, postman: "Card-Service / Activate Card + Set PIN",
-            why: "Hashes 4-digit PIN (SHA-256) and transitions card status to ACTIVE.",
+            actor: "OWNER", expected: 200, postman: "Card-Service / Activate Card & Configure PIN",
+            why: "Owner JWT hashes 4-digit PIN (SHA-256) and transitions card INACTIVE -> ACTIVE.",
             body: () => ({ pin: "4321" })
           },
           {
-            id: "4.3", title: "Teller Raises Card Daily Spend Limit (Owner Gets 403)", method: "PATCH",
+            id: "4.3", title: "Teller Updates Card Daily Spend Limit (Owner Gets 403)", method: "PATCH",
             path: () => `/api/v1/cards/${state.cardId}/limits`,
             actor: "TELLER", expected: 200, postman: "Card-Service / Update Card Limits",
-            why: "Limit increases are restricted to Teller/Card Officer/Admin roles.",
+            why: "Limit updates require BANK_TELLER / CARD_OFFICER / ADMIN roles.",
             body: () => ({ dailyLimit: 75000.00 })
           },
           {
-            id: "4.4", title: "Owner Authorizes Merchant Spend (₹1,500) + Freeze", method: "POST",
+            id: "4.4", title: "Owner Authorizes Merchant Spend (₹1,500)", method: "POST",
             path: () => `/api/v1/cards/${state.cardId}/authorize`,
             actor: "OWNER", expected: 200, postman: "Card-Service / Authorize Card Spend Transaction",
-            why: "Verifies PIN + live account funds and publishes CARD_TXN_AUTHORIZED via Kafka.",
+            why: "Verifies PIN + live account balance via Bearer relay and emits CARD_TXN_AUTHORIZED via Kafka.",
             body: () => ({ merchantName: "Amazon India", amount: 1500.00, pin: "4321" })
           }
         ]
       },
       {
-        phase: "Phase 5 — OAuth 2.0 Refresh Token Rotation & Replay Reuse Detection",
+        phase: "Phase 5 — OAuth 2.0 Refresh Token Rotation & Replay Reuse Rejection",
         steps: [
           {
-            id: "5.1", title: "Exchange Refresh Token for Fresh Access & Refresh Tokens", method: "POST",
+            id: "5.1", title: "Exchange Refresh Token for Rotated Access + Refresh Tokens", method: "POST",
             path: "/oauth2/token",
             actor: "PUBLIC", expected: 200, postman: "Key-Manager-Service / Refresh Access Token (Rotation)",
-            why: "Single-use refresh tokens rotate immediately; saves rotated token while keeping oldTellerRefresh for the replay attack check.",
+            why: "No Bearer header needed — passes refresh_token & client credentials. Issues new JWT + new refresh_token and invalidates previous refresh token.",
             body: () => ({
               grant_type: "refresh_token", client_id: "banking-portal-client", client_secret: "banking-portal-secret",
               refresh_token: state.tellerRefresh
@@ -546,8 +539,8 @@
           {
             id: "5.2", title: "Replay Security Check: Reuse Old Refresh Token -> Expect 401", method: "POST",
             path: "/oauth2/token",
-            actor: "PUBLIC", expected: 401, postman: "(Security Replay Test)",
-            why: "If an attacker replays a rotated refresh token, Key Manager rejects it with HTTP 401 and revokes that token family.",
+            actor: "PUBLIC", expected: 401, postman: "(Security Replay Test — Re-send Previous refresh_token)",
+            why: "Sends the already-consumed refresh token. Key Manager rejects replay with HTTP 401 and revokes the entire token family.",
             body: () => ({
               grant_type: "refresh_token", client_id: "banking-portal-client", client_secret: "banking-portal-secret",
               refresh_token: state.oldTellerRefresh
@@ -562,6 +555,12 @@
 
     function $id(id) { return document.getElementById(id); }
     function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c])); }
+    function flashCopy(btn, label = "Copied!") {
+      if (!btn) return;
+      const prev = btn.textContent;
+      btn.textContent = label;
+      setTimeout(() => btn.textContent = prev, 1200);
+    }
 
     function resolveToken(actor) {
       if (actor === "TELLER") return state.tellerToken;
@@ -570,12 +569,28 @@
       return "";
     }
 
+    window.copyVar = (key, btn) => {
+      const val = state[key] || "";
+      navigator.clipboard?.writeText(val);
+      flashCopy(btn, val ? "Copied JWT!" : "Empty");
+    };
+
+    function buildHeadersObj(st, corrId) {
+      const hdrs = { "X-Correlation-Id": corrId || `step-${st.id}` };
+      if (st.body) hdrs["Content-Type"] = "application/json";
+      const tok = resolveToken(st.actor);
+      if (st.actor === "TELLER" || st.actor === "OWNER" || st.actor === "INTRUDER") {
+        hdrs["Authorization"] = tok ? `Bearer ${tok}` : `Bearer <RUN_${st.actor}_LOGIN_FIRST>`;
+      }
+      return hdrs;
+    }
+
     function actorBadge(actor) {
       if (actor === "TELLER") return `<span class="pill teller">🔐 Role: BANK_TELLER</span>`;
       if (actor === "OWNER") return `<span class="pill owner">👤 Role: OWNER (Customer)</span>`;
       if (actor === "INTRUDER") return `<span class="pill intruder">🕵️ Role: ROHIT (Intruder)</span>`;
-      if (actor === "NOAUTH") return `<span class="pill fail">🚫 Unauthenticated</span>`;
-      return `<span class="pill public">🌐 Public</span>`;
+      if (actor === "NOAUTH") return `<span class="pill fail">🚫 Unauthenticated (No Header)</span>`;
+      return `<span class="pill public">🌐 Public (No Token Required)</span>`;
     }
 
     function decodeJwtClaims(token) {
@@ -593,10 +608,10 @@
       $id("var_loanNumber").value = state.loanNumber;
       $id("var_cardId").value = state.cardId;
       $id("var_regUser").value = state.regUser;
-      $id("var_tellerToken").value = state.tellerToken ? state.tellerToken.slice(0, 28) + "..." : "";
-      $id("var_tellerRefresh").value = state.tellerRefresh ? state.tellerRefresh.slice(0, 28) + "..." : "";
-      $id("var_ownerToken").value = state.ownerToken ? state.ownerToken.slice(0, 28) + "..." : "";
-      $id("var_rohitToken").value = state.rohitToken ? state.rohitToken.slice(0, 28) + "..." : "";
+      $id("var_tellerToken").value = state.tellerToken ? state.tellerToken.slice(0, 26) + "..." : "";
+      $id("var_tellerRefresh").value = state.tellerRefresh ? state.tellerRefresh.slice(0, 26) + "..." : "";
+      $id("var_ownerToken").value = state.ownerToken ? state.ownerToken.slice(0, 26) + "..." : "";
+      $id("var_rohitToken").value = state.rohitToken ? state.rohitToken.slice(0, 26) + "..." : "";
 
       const parts = [];
       const tc = decodeJwtClaims(state.tellerToken);
@@ -609,39 +624,44 @@
     }
 
     function bindEditableInputs() {
-      $id("var_baseUrl").oninput = e => { state.baseUrl = e.target.value.trim().replace(/\/+$/, ""); saveState(); refreshAllBodiesAndCurls(); };
-      $id("var_accountNumber").oninput = e => { state.accountNumber = e.target.value.trim(); saveState(); refreshAllBodiesAndCurls(); };
-      $id("var_customerId").oninput = e => { state.customerId = e.target.value.trim(); saveState(); refreshAllBodiesAndCurls(); };
-      $id("var_loanNumber").oninput = e => { state.loanNumber = e.target.value.trim(); saveState(); refreshAllBodiesAndCurls(); };
-      $id("var_cardId").oninput = e => { state.cardId = e.target.value.trim(); saveState(); refreshAllBodiesAndCurls(); };
-      $id("var_regUser").oninput = e => { state.regUser = e.target.value.trim(); saveState(); refreshAllBodiesAndCurls(); };
+      $id("var_baseUrl").oninput = e => { state.baseUrl = e.target.value.trim().replace(/\/+$/, ""); saveState(); refreshAllRequests(); };
+      $id("var_accountNumber").oninput = e => { state.accountNumber = e.target.value.trim(); saveState(); refreshAllRequests(); };
+      $id("var_customerId").oninput = e => { state.customerId = e.target.value.trim(); saveState(); refreshAllRequests(); };
+      $id("var_loanNumber").oninput = e => { state.loanNumber = e.target.value.trim(); saveState(); refreshAllRequests(); };
+      $id("var_cardId").oninput = e => { state.cardId = e.target.value.trim(); saveState(); refreshAllRequests(); };
+      $id("var_regUser").oninput = e => { state.regUser = e.target.value.trim(); saveState(); refreshAllRequests(); };
     }
 
     function getStepPath(step) {
       return typeof step.path === "function" ? step.path() : step.path;
     }
 
-    function buildCurl(step, rawBody) {
+    function buildPostmanCurl(step, rawHeadersJson, rawBody) {
       const url = state.baseUrl + getStepPath(step);
-      const token = resolveToken(step.actor);
-      let cmd = `curl.exe -k -X ${step.method} "${url}" -H "X-Correlation-Id: step-${step.id}"`;
-      if (token) cmd += ` -H "Authorization: Bearer ${token}"`;
-      else if (step.actor !== "PUBLIC" && step.actor !== "NOAUTH") cmd += ` -H "Authorization: Bearer <${step.actor}_TOKEN>"`;
-      if (rawBody) {
-        const compact = rawBody.replace(/\s+/g, " ").replace(/"/g, '\\"');
-        cmd += ` -H "Content-Type: application/json" -d "${compact}"`;
+      let lines = [`curl --location --request ${step.method} '${url}'`];
+      let hdrs = {};
+      try { hdrs = JSON.parse(rawHeadersJson); } catch { hdrs = buildHeadersObj(step); }
+      for (const [k, v] of Object.entries(hdrs)) {
+        lines.push(`--header '${k}: ${String(v).replace(/'/g, "'\\''")}'`);
       }
-      return cmd;
+      if (rawBody && rawBody.trim()) {
+        lines.push(`--data-raw '${rawBody.replace(/'/g, "'\\''")}'`);
+      }
+      return lines.join(" \\\n  ");
     }
 
     function renderAll() {
       let sideHtml = "", mainHtml = "";
       STEPS.forEach((ph) => {
-        sideHtml += `<div style="font-size:0.72rem;font-weight:700;color:var(--accent);margin:10px 0 4px">${esc(ph.phase.split("—")[0])}</div>`;
+        sideHtml += `<div style="font-size:0.71rem;font-weight:700;color:var(--accent);margin:10px 0 4px">${esc(ph.phase.split("—")[0])}</div>`;
         mainHtml += `<div class="phase-header"><div><b>${esc(ph.phase)}</b></div></div>`;
         ph.steps.forEach((st) => {
-          sideHtml += `<a class="nav-item" href="#step-${st.id}"><span>${st.id} ${esc(st.title.slice(0, 26))}</span><span id="nav-badge-${st.id}" class="pill" style="margin:0;padding:1px 6px">--</span></a>`;
+          const fullUrl = state.baseUrl + getStepPath(st);
+          const hdrsJson = JSON.stringify(buildHeadersObj(st), null, 2);
           const bodyText = st.body ? JSON.stringify(st.body(), null, 2) : "";
+          const curlCmd = buildPostmanCurl(st, hdrsJson, bodyText);
+          sideHtml += `<a class="nav-item" href="#step-${st.id}"><span>${st.id} ${esc(st.title.slice(0, 26))}</span><span id="nav-badge-${st.id}" class="pill" style="margin:0;padding:1px 6px">--</span></a>`;
+
           mainHtml += `
             <div class="step-card" id="step-${st.id}">
               <div class="step-top">
@@ -654,23 +674,47 @@
                     <span class="pill">Postman: ${esc(st.postman)}</span>
                   </div>
                 </div>
-                <div style="display:flex;gap:8px;align-items:center">
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
                   <span id="status-${st.id}" class="pill">Not Run</span>
+                  ${st.uniqueStep ? `<button class="btn amber" onclick="randomizeAndRefresh('${st.id}', this)">🎲 Fresh Unique</button>` : ""}
                   <button class="btn primary" onclick="runStep('${st.id}')">▶ Run Step</button>
-                  <button class="btn" onclick="copyCurl('${st.id}')">📋 Copy cURL</button>
                 </div>
               </div>
-              <div style="color:var(--muted);font-size:0.84rem;margin-top:8px">
-                <code>${esc(state.baseUrl + getStepPath(st))}</code> — ${esc(st.why)}
+
+              <div style="color:var(--muted);font-size:0.84rem;margin-top:8px">${esc(st.why)}</div>
+
+              <div class="url-bar">
+                <span><b style="color:var(--accent)">${st.method}</b> <span id="url-${st.id}">${esc(fullUrl)}</span></span>
+                <button class="btn xs" onclick="copyText('${esc(fullUrl)}', this)">📋 Copy URL</button>
               </div>
-              <div class="step-grid">
+
+              <div class="pane-row">
                 <div>
-                  <div style="font-size:0.76rem;color:var(--muted);margin-bottom:4px">Request Payload (Editable JSON)</div>
-                  <textarea id="req-${st.id}" class="req-editor" ${st.body ? "" : "disabled"} placeholder="(No request body for this HTTP method)">${esc(bodyText)}</textarea>
+                  <div class="pane-head">
+                    <span>1️⃣ Outgoing Request Headers (Editable JSON)</span>
+                    <button class="btn xs" onclick="copyField('hdr-${st.id}', this)">📋 Copy Headers</button>
+                  </div>
+                  <textarea id="hdr-${st.id}" class="req-editor hdr-editor" oninput="updateStepCurl('${st.id}')">${esc(hdrsJson)}</textarea>
+
+                  <div class="pane-head" style="margin-top:10px">
+                    <span>2️⃣ Outgoing Request Body JSON (Editable)</span>
+                    <button class="btn xs" onclick="copyField('req-${st.id}', this)">📋 Copy Body JSON</button>
+                  </div>
+                  <textarea id="req-${st.id}" class="req-editor" oninput="updateStepCurl('${st.id}')" ${st.body ? "" : "disabled"} placeholder="(No JSON body for ${st.method} request)">${esc(bodyText)}</textarea>
                 </div>
+
                 <div>
-                  <div style="font-size:0.76rem;color:var(--muted);margin-bottom:4px">Live Response</div>
-                  <pre id="resp-${st.id}" class="resp-view">Click "▶ Run Step" to execute against live Kubernetes Gateway...</pre>
+                  <div class="pane-head">
+                    <span>3️⃣ Postman-Importable cURL (Import → Raw Text in Postman)</span>
+                    <button class="btn xs green" onclick="copyFieldText('curl-${st.id}', this)">📥 Copy Postman cURL</button>
+                  </div>
+                  <pre id="curl-${st.id}" class="wire-view">${esc(curlCmd)}</pre>
+
+                  <div class="pane-head" style="margin-top:10px">
+                    <span>4️⃣ Actual Sent Wire Details + Backend Response</span>
+                    <button class="btn xs" onclick="copyFieldText('resp-${st.id}', this)">📋 Copy Response</button>
+                  </div>
+                  <pre id="resp-${st.id}" class="wire-view">Click "▶ Run Step" to execute &amp; inspect full sent request + response headers &amp; JSON...</pre>
                 </div>
               </div>
             </div>`;
@@ -681,26 +725,46 @@
       syncInputsFromState();
     }
 
-    function refreshAllBodiesAndCurls() {
+    window.updateStepCurl = (id) => {
+      const st = stepById[id];
+      const hdrText = $id(`hdr-${id}`)?.value || "{}";
+      const bodyText = st.body ? ($id(`req-${id}`)?.value || "") : "";
+      const curlEl = $id(`curl-${id}`);
+      if (curlEl) curlEl.textContent = buildPostmanCurl(st, hdrText, bodyText);
+    };
+
+    function refreshAllRequests() {
       allSteps.forEach((st) => {
+        const urlEl = $id(`url-${st.id}`);
+        if (urlEl) urlEl.textContent = state.baseUrl + getStepPath(st);
+        const hdrEl = $id(`hdr-${st.id}`);
+        if (hdrEl) hdrEl.value = JSON.stringify(buildHeadersObj(st), null, 2);
         if (st.body) {
-          const el = $id(`req-${st.id}`);
-          if (el) el.value = JSON.stringify(st.body(), null, 2);
+          const reqEl = $id(`req-${st.id}`);
+          if (reqEl) reqEl.value = JSON.stringify(st.body(), null, 2);
         }
-        const pathDesc = $id(`step-${st.id}`)?.querySelector("code");
-        if (pathDesc) pathDesc.textContent = state.baseUrl + getStepPath(st);
+        window.updateStepCurl(st.id);
       });
     }
 
-    window.copyCurl = (id) => {
-      const st = stepById[id];
-      const raw = st.body ? ($id(`req-${id}`)?.value || "") : "";
-      navigator.clipboard?.writeText(buildCurl(st, raw));
+    window.randomizeAndRefresh = (id, btn) => {
+      const ns = generateSeed();
+      state.suffix = ns.suffix;
+      state.pan = ns.pan;
+      state.aadhaar = ns.aadhaar;
+      state.phone = ns.phone;
+      state.email = ns.email;
+      state.regUser = ns.regUser;
+      saveState(); syncInputsFromState(); refreshAllRequests();
+      flashCopy(btn, "Refreshed!");
     };
 
+    window.copyText = (txt, btn) => { navigator.clipboard?.writeText(txt); flashCopy(btn); };
+    window.copyField = (elId, btn) => { navigator.clipboard?.writeText($id(elId)?.value || ""); flashCopy(btn); };
+    window.copyFieldText = (elId, btn) => { navigator.clipboard?.writeText($id(elId)?.textContent || ""); flashCopy(btn); };
+
     function updateProgress() {
-      const vals = Object.values(state.results);
-      const passed = vals.filter(Boolean).length;
+      const passed = Object.values(state.results).filter(Boolean).length;
       $id("progressSummary").textContent = `${passed} / ${allSteps.length} Steps Passed`;
     }
 
@@ -713,16 +777,21 @@
       const respEl = $id(`resp-${id}`);
 
       if ((st.actor === "TELLER" || st.actor === "OWNER" || st.actor === "INTRUDER") && !token) {
-        respEl.textContent = `Missing ${st.actor} Bearer JWT! Please run the prerequisite login step first (e.g. Step 1.1 for Teller, 1.3 for Rohit, 2.4 for Owner).`;
+        respEl.textContent = `Missing ${st.actor} Bearer JWT! Please run the prerequisite login step first (Step 1.1 for Teller, 1.3 for Rohit, 2.4 for Owner).`;
         statusEl.className = "pill fail"; statusEl.textContent = "Need Login";
         return false;
       }
 
       const url = state.baseUrl + getStepPath(st);
-      const headers = { "X-Correlation-Id": `step-${id}-${Date.now()}` };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
+      let headers = {};
+      try {
+        headers = JSON.parse($id(`hdr-${id}`)?.value || "{}");
+      } catch (e) {
+        respEl.textContent = "Invalid Headers JSON: " + e.message;
+        return false;
+      }
       const rawBody = st.body ? ($id(`req-${id}`)?.value || "").trim() : "";
-      if (rawBody) headers["Content-Type"] = "application/json";
+      if (!rawBody) delete headers["Content-Type"];
 
       statusEl.className = "pill"; statusEl.textContent = "Running...";
       const t0 = performance.now();
@@ -732,7 +801,23 @@
         const txt = await res.text();
         let json = null;
         try { json = JSON.parse(txt); } catch {}
-        respEl.textContent = `HTTP ${res.status} (${ms} ms)\n` + (json ? JSON.stringify(json, null, 2) : txt);
+
+        const respHeaders = {};
+        ["content-type", "x-correlation-id", "x-trace-id", "access-control-allow-origin"].forEach(h => {
+          const val = res.headers.get(h);
+          if (val) respHeaders[h] = val;
+        });
+
+        const maskedHdrLog = { ...headers };
+        if (maskedHdrLog.Authorization) {
+          maskedHdrLog.Authorization = maskedHdrLog.Authorization.slice(0, 32) + "...(" + maskedHdrLog.Authorization.length + " chars)";
+        }
+
+        respEl.textContent =
+          `=== SENT REQUEST ===\n${st.method} ${url}\nHeaders: ${JSON.stringify(maskedHdrLog)}\n` +
+          (rawBody ? `Body: ${rawBody}\n` : "") +
+          `\n=== BACKEND RESPONSE: HTTP ${res.status} (${ms} ms) ===\nResponse Headers: ${JSON.stringify(respHeaders)}\n` +
+          (json ? JSON.stringify(json, null, 2) : txt);
 
         const ok = res.status === st.expected;
         state.results[id] = ok;
@@ -747,7 +832,7 @@
           st.onSuccess(json);
           saveState();
           syncInputsFromState();
-          refreshAllBodiesAndCurls();
+          refreshAllRequests();
         }
         updateProgress();
         return ok;
@@ -757,7 +842,7 @@
         card.classList.add("status-fail");
         statusEl.className = "pill fail"; statusEl.textContent = "Network/TLS Error";
         navBadge.className = "pill fail"; navBadge.textContent = "ERR";
-        respEl.textContent = `Fetch error: ${err.message}\n\nTip: If Chrome has not trusted the local HTTPS certificate yet, click "🔌 Check Gateway & TLS" above or open ${state.baseUrl}/.well-known/openid-configuration once and proceed.`;
+        respEl.textContent = `Fetch error: ${err.message}\nURL: ${st.method} ${url}`;
         updateProgress();
         return false;
       }
@@ -769,14 +854,14 @@
         const res = await fetch(`${state.baseUrl}/.well-known/openid-configuration`);
         if (res.ok) {
           banner.className = "banner ok";
-          banner.innerHTML = `<b>✅ Connected!</b> Live Gateway at <code>${esc(state.baseUrl)}</code> responded HTTP ${res.status} (TLS trusted &amp; CORS active). Click <b>▶ Run All 26 Steps Automatically</b> or test any step below.`;
+          banner.innerHTML = `<b>✅ Connected Same-Origin / Live!</b> Gateway <code>${esc(state.baseUrl)}</code> returned HTTP ${res.status}. Every step shows its exact Request URL, Headers (incl. Bearer JWT), JSON Body, and Postman-Importable cURL.`;
         } else {
           banner.className = "banner err";
           banner.textContent = `Gateway reachable but returned HTTP ${res.status}.`;
         }
       } catch (e) {
         banner.className = "banner err";
-        banner.innerHTML = `<b>⚠️ Cannot reach ${esc(state.baseUrl)} from browser (${esc(e.message)}).</b> Click <a href="${esc(state.baseUrl)}/.well-known/openid-configuration" target="_blank" style="color:var(--accent)">here to accept the self-signed HTTPS cert in Chrome</a>, then retry.`;
+        banner.innerHTML = `<b>⚠️ Cannot reach ${esc(state.baseUrl)} (${esc(e.message)}).</b> Open <a href="https://api.banking.com/banking/portal/API_STEP_BY_STEP_TESTING_GUIDE.html" style="color:var(--accent)">https://api.banking.com/banking/portal/API_STEP_BY_STEP_TESTING_GUIDE.html</a> directly in Chrome.`;
       }
     };
 
@@ -788,29 +873,15 @@
         if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
         const ok = await window.runStep(st.id);
         if (!ok) {
-          btn.disabled = false; btn.textContent = "▶ Run All 26 Steps Automatically";
+          btn.disabled = false; btn.textContent = "▶ Run All 26 Steps Sequentially";
           return;
         }
       }
       btn.disabled = false; btn.textContent = "✅ All 26 Steps Passed!";
     };
 
-    $id("newRandomBtn").onclick = () => {
-      const ns = generateSeed();
-      state.suffix = ns.suffix;
-      state.pan = `STEPZ${ns.suffix}K`;
-      state.aadhaar = ns.aadhaar;
-      state.phone = ns.phone;
-      state.email = ns.email;
-      state.regUser = ns.regUser;
-      saveState(); syncInputsFromState(); refreshAllBodiesAndCurls();
-    };
-
-    $id("resetStateBtn").onclick = () => {
-      localStorage.removeItem(STORAGE_KEY);
-      location.reload();
-    };
-
+    $id("newRandomBtn").onclick = () => window.randomizeAndRefresh("2.2", $id("newRandomBtn"));
+    $id("resetStateBtn").onclick = () => { localStorage.removeItem(STORAGE_KEY); location.reload(); };
     $id("themeBtn").onclick = () => {
       const cur = document.documentElement.getAttribute("data-theme");
       document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
@@ -819,7 +890,7 @@
     renderAll();
     bindEditableInputs();
     if (window.location.protocol === "file:") {
-      $id("connectivityBanner").innerHTML = `<b>💡 Opened via file://:</b> Chrome sends <code>Origin: null</code> for local files which Spring CORS blocks. For zero-CORS 1-click live execution, open <a href="https://api.banking.com/banking/portal/API_STEP_BY_STEP_TESTING_GUIDE.html" style="color:var(--accent);font-weight:700">https://api.banking.com/banking/portal/API_STEP_BY_STEP_TESTING_GUIDE.html</a> (same-origin) — or serve <code>docs/</code> over <code>http://localhost</code>.`;
+      $id("connectivityBanner").innerHTML = `<b>💡 Opened via file://:</b> Chrome sends <code>Origin: null</code> for local files. Open <a href="https://api.banking.com/banking/portal/API_STEP_BY_STEP_TESTING_GUIDE.html" style="color:var(--accent);font-weight:700">https://api.banking.com/banking/portal/API_STEP_BY_STEP_TESTING_GUIDE.html</a> in Chrome for same-origin 1-click live execution, or copy any step's <b>Postman cURL</b> below into Postman → Import → Raw Text.`;
     } else if (window.location.host) {
       $id("checkTlsBtn").click();
     }
