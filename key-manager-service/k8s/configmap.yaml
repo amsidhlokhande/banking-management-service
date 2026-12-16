@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: key-manager-service-config
+  namespace: banking-platform
+data:
+  SERVICE_NAME: "key-manager-service"
+  SERVER_PORT: "8084"
+  SPRING_PROFILES_ACTIVE: "prod,k8s"
+  DEVTOOLS_ENABLED: "false"
+  SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
+  OAUTH2_ISSUER: "https://api.banking.com/banking"
+  ACCESS_TOKEN_TTL_SECONDS: "900"
+  REFRESH_TOKEN_TTL_SECONDS: "604800"
+  OTEL_TRACING_PROBABILITY: "1.0"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.banking-platform.svc.cluster.local:4318/v1/traces"

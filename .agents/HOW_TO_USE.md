@@ -1,6 +1,6 @@
 # 📘 Step-by-Step Guide: How to Build Any Microservice Using `.agents/`
 
-> **Goal**: Copy this `.agents/` folder into **any** new microservice directory, describe your **business requirement**, and let **Master 1 + Master 2** orchestrate all **9 specialist slave agents** (including optional `S9` Declarative Spring Cloud Gateway on `:8080`) to build, test, document, containerize (Jib), deploy, and load-test your Java 21 Spring Boot microservice end-to-end.
+> **Goal**: Copy this `.agents/` folder into **any** new microservice directory, describe your **business requirement**, and let **Master 1 + Master 2** orchestrate all **10 specialist slave agents** (including optional `S9` Declarative Spring Cloud Gateway and `S10` OAuth 2.0 / JWT Security) to build, test, document, containerize (Jib), deploy, and load-test your Java 21 Spring Boot microservice end-to-end.
 
 ---
 
@@ -73,9 +73,10 @@ Once confirmed, **Master 1** and **Master 2** execute four synchronized waves au
   │                    PiiMaskingUtil, and Micrometer + OTel across Sync, @Async,
   │                    CompletableFuture, ExecutorService & Kafka
   └── Wave 2:
-        ├── Slave S3 ➔ Implements your controller, dto, entity, repository, client,
-        │              service/impl & util business logic
-        └── Slave S9 ➔ (When enabled) Creates or updates declarative Spring Cloud Gateway (:8080) YAML routes
+        ├── Slave S3  ➔ Implements your controller, dto, entity, repository, client,
+        │               service/impl & util business logic
+        ├── Slave S9  ➔ (When enabled) Creates or updates declarative Spring Cloud Gateway (:8080/:443) YAML routes
+        └── Slave S10 ➔ (When enabled) Implements OAuth 2.0 Key Manager, Gateway JWT auth, and service RBAC/ownership
 
 [Master 2: QA, Visual Docs, DevOps & Performance]
   ├── Wave 3 Parallel:

@@ -10,6 +10,7 @@ import com.amsidh.mvc.card.dto.IssueCardRequest;
 import com.amsidh.mvc.card.dto.PageResponse;
 import com.amsidh.mvc.card.dto.UpdateCardLimitsRequest;
 import com.amsidh.mvc.card.dto.UpdateCardStatusRequest;
+import com.amsidh.mvc.card.security.SecurityContextHelper;
 import com.amsidh.mvc.card.service.CardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,6 +43,7 @@ public class CardController {
     private final CardService cardService;
 
     @PostMapping("/issue")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'CARD_OFFICER')")
     @Operation(summary = "Issue a new Debit or Credit card after account & KYC validation")
     public ResponseEntity<ApiResponse<CardResponse>> issueCard(@Valid @RequestBody IssueCardRequest request) {
         CardResponse response = cardService.issueCard(request);
@@ -49,6 +52,7 @@ public class CardController {
     }
 
     @PostMapping("/{cardId}/activate")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'CARD_OFFICER', 'CUSTOMER')")
     @Operation(summary = "Activate an INACTIVE card and configure its 4-digit PIN")
     public ResponseEntity<ApiResponse<CardResponse>> activateCard(
             @PathVariable Long cardId,
@@ -58,6 +62,7 @@ public class CardController {
     }
 
     @PatchMapping("/{cardId}/status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'CARD_OFFICER', 'CUSTOMER')")
     @Operation(summary = "Freeze, unfreeze, or permanently block a card")
     public ResponseEntity<ApiResponse<CardResponse>> updateCardStatus(
             @PathVariable Long cardId,
@@ -67,6 +72,7 @@ public class CardController {
     }
 
     @PostMapping("/{cardId}/authorize")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'CARD_OFFICER', 'CUSTOMER')")
     @Operation(summary = "Authorize a card spend transaction against limits and account/credit availability")
     public ResponseEntity<ApiResponse<CardTransactionResponse>> authorizeTransaction(
             @PathVariable Long cardId,
@@ -76,6 +82,7 @@ public class CardController {
     }
 
     @PatchMapping("/{cardId}/limits")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'CARD_OFFICER')")
     @Operation(summary = "Update card daily spend limit and credit limit within product caps")
     public ResponseEntity<ApiResponse<CardResponse>> updateCardLimits(
             @PathVariable Long cardId,
@@ -85,13 +92,16 @@ public class CardController {
     }
 
     @GetMapping("/{cardId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'CARD_OFFICER', 'CUSTOMER')")
     @Operation(summary = "Fetch masked card details and recent authorization transactions")
     public ResponseEntity<ApiResponse<CardDetailsResponse>> getCardDetails(@PathVariable Long cardId) {
         CardDetailsResponse response = cardService.getCardDetails(cardId);
+        SecurityContextHelper.assertOwnerOrStaff(response.card().customerId());
         return ResponseEntity.ok(ApiResponse.ok(response, "Card details retrieved"));
     }
 
     @GetMapping("/account/{accountNumber}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'CARD_OFFICER', 'CUSTOMER')")
     @Operation(summary = "List paginated cards linked to a bank account")
     public ResponseEntity<ApiResponse<PageResponse<CardResponse>>> getCardsByAccount(
             @PathVariable String accountNumber,

@@ -21,6 +21,7 @@ import com.amsidh.mvc.loan.messaging.LoanDomainEvent;
 import com.amsidh.mvc.loan.messaging.LoanEventProducer;
 import com.amsidh.mvc.loan.repository.LoanApplicationRepository;
 import com.amsidh.mvc.loan.repository.LoanRepaymentRepository;
+import com.amsidh.mvc.loan.security.SecurityContextHelper;
 import com.amsidh.mvc.loan.service.LoanProductSubService;
 import com.amsidh.mvc.loan.service.LoanService;
 import com.amsidh.mvc.loan.util.PiiMaskingUtil;
@@ -84,6 +85,7 @@ public class LoanServiceImpl implements LoanService {
     @Override
     @Transactional
     public LoanSummaryResponse applyForLoan(LoanApplicationRequest request) {
+        SecurityContextHelper.assertOwnerOrStaff(request.customerId());
         AccountValidationDto validation = validateAccountEligibility(request.accountNumber(), request.customerId());
         log.info("Validated eligible account={} status={} kycStatus={}",
                 PiiMaskingUtil.maskAccountOrCard(validation.accountNumber()),
@@ -162,6 +164,7 @@ public class LoanServiceImpl implements LoanService {
     @CacheEvict(cacheNames = "loanDetails", key = "#loanNumber")
     public LoanRepaymentDto repayEmi(String loanNumber, EmiRepaymentRequest request) {
         LoanApplication loan = findLoanOrThrow(loanNumber);
+        SecurityContextHelper.assertOwnerOrStaff(loan.getCustomerId());
         if (loan.getStatus() != LoanStatus.DISBURSED || loan.getRemainingEmis() <= 0) {
             throw new BusinessValidationException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
@@ -225,6 +228,7 @@ public class LoanServiceImpl implements LoanService {
     @CacheEvict(cacheNames = "loanDetails", key = "#loanNumber")
     public LoanRepaymentDto forecloseLoan(String loanNumber) {
         LoanApplication loan = findLoanOrThrow(loanNumber);
+        SecurityContextHelper.assertOwnerOrStaff(loan.getCustomerId());
         if (loan.getStatus() != LoanStatus.DISBURSED) {
             throw new BusinessValidationException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
@@ -316,6 +320,10 @@ public class LoanServiceImpl implements LoanService {
 
     @Override
     public PageResponse<LoanSummaryResponse> getLoansByAccount(String accountNumber, Pageable pageable) {
+        if (!SecurityContextHelper.isPrivilegedStaffOrService()) {
+            AccountValidationDto validation = accountServiceClient.validateAccount(accountNumber);
+            SecurityContextHelper.assertOwnerOrStaff(validation.customerId());
+        }
         Page<LoanApplication> page = loanRepository.findByAccountNumber(accountNumber, pageable);
         List<LoanSummaryResponse> items = page.getContent().stream()
                 .map(this::toSummary)

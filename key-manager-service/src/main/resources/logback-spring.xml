@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="30 seconds">
+
+    <springProperty scope="context" name="springAppName" source="spring.application.name" defaultValue="key-manager-service"/>
+    <springProperty scope="context" name="serverPort" source="server.port" defaultValue="8084"/>
+
+    <conversionRule conversionWord="maskedMsg" converterClass="com.amsidh.mvc.keymanager.util.PiiMaskingLogConverter"/>
+
+    <property name="CONSOLE_LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %highlight(%-5level) %cyan(%logger{36}) [corrId=%X{correlationId:-NONE}, traceId=%X{traceId:-NONE}, spanId=%X{spanId:-NONE}] - %maskedMsg%n"/>
+
+    <appender name="TEXT_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <timestamp>
+                    <timeZone>UTC</timeZone>
+                </timestamp>
+                <pattern>
+                    <pattern>
+                        {
+                            "timestamp": "%date{yyyy-MM-dd'T'HH:mm:ss.SSS'Z',UTC}",
+                            "severity": "%level",
+                            "service": "${springAppName}",
+                            "port": "${serverPort}",
+                            "thread": "%thread",
+                            "logger": "%logger",
+                            "message": "%maskedMsg",
+                            "correlationId": "%mdc{correlationId}",
+                            "traceId": "%mdc{traceId}",
+                            "spanId": "%mdc{spanId}",
+                            "clientIp": "%mdc{clientIp}",
+                            "httpMethod": "%mdc{httpMethod}",
+                            "requestUri": "%mdc{requestUri}",
+                            "executionTimeMs": "#asLong{%mdc{executionTimeMs}}",
+                            "exception": "%ex"
+                        }
+                    </pattern>
+                </pattern>
+                <stackTrace>
+                    <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                        <maxDepthPerThrowable>30</maxDepthPerThrowable>
+                        <maxLength>2048</maxLength>
+                        <shortenedClassNameLength>20</shortenedClassNameLength>
+                        <rootCauseFirst>true</rootCauseFirst>
+                    </throwableConverter>
+                </stackTrace>
+            </providers>
+        </encoder>
+    </appender>
+
+    <springProfile name="dev,local,default,test">
+        <root level="INFO">
+            <appender-ref ref="TEXT_CONSOLE"/>
+        </root>
+        <logger name="com.amsidh.mvc" level="DEBUG"/>
+    </springProfile>
+
+    <springProfile name="uat,prod,docker,k8s,gcloud">
+        <root level="INFO">
+            <appender-ref ref="JSON_CONSOLE"/>
+        </root>
+        <logger name="com.amsidh.mvc" level="INFO"/>
+    </springProfile>
+
+</configuration>

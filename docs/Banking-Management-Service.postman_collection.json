@@ -2,13 +2,33 @@
   "info": {
     "_postman_id": "7a8b9c0d-1234-4e56-9abc-001122334455",
     "name": "Banking-Management-Service",
-    "description": "Unified Postman Collection for Account-Service, Loan-Service, and Card-Service routed through the Declarative Spring Cloud API Gateway (https://api.banking.com/banking).\n\nNotes:\n- Base URL defaults to https://api.banking.com/banking (switch `baseUrl` variable to http://localhost:8080/banking for local gateway).\n- For TLS in Postman on Windows: Settings -> Certificates -> CA Certificates ON -> select %TEMP%\\api-gateway.cer (or disable SSL verification for local dev cert).\n- Pre-seeded IDs (accountNumber, customerId, loanNumber) are pre-populated, and POST create/apply/issue requests auto-save newly generated IDs to collection variables.",
+    "description": "Unified Postman Collection for Key-Manager-Service (OAuth 2.0 / JWKS), Account-Service, Loan-Service, and Card-Service routed through the Declarative Spring Cloud API Gateway (https://api.banking.com/banking).\n\nNotes:\n- Base URL defaults to https://api.banking.com/banking (switch `baseUrl` variable to http://localhost:8080/banking for local gateway).\n- Authentication: Collection defaults to Bearer {{accessToken}}. Run a login request under Key-Manager-Service first (Teller for staff/KYC/disburse/card-issue, Meera/Rohit for customer self-service) and test scripts automatically save accessToken & refreshToken.\n- For TLS in Postman on Windows: Settings -> Certificates -> CA Certificates ON -> select %TEMP%\\api-gateway.cer (or %TEMP%\\api-gateway.pem).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "https://api.banking.com/banking",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
       "type": "string"
     },
     {
@@ -33,6 +53,239 @@
     }
   ],
   "item": [
+    {
+      "name": "Key-Manager-Service (OAuth 2.0)",
+      "description": "OAuth 2.0 Token Issuance (Password, Refresh Rotation, Client Credentials), Registration, Revocation, UserInfo, and JWKS Key Rotation.",
+      "item": [
+        {
+          "name": "Password Login - Teller (Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Token issued (200)', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "if (json.access_token) pm.collectionVariables.set('accessToken', json.access_token);",
+                  "if (json.refresh_token) pm.collectionVariables.set('refreshToken', json.refresh_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"password\",\n  \"client_id\": \"banking-portal-client\",\n  \"client_secret\": \"banking-portal-secret\",\n  \"username\": \"teller1\",\n  \"password\": \"BankTeller@123\",\n  \"scope\": \"openid banking.read banking.write\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/oauth2/token",
+              "host": ["{{baseUrl}}"],
+              "path": ["oauth2", "token"]
+            }
+          }
+        },
+        {
+          "name": "Password Login - Meera (Customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Customer token issued (200)', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "if (json.access_token) pm.collectionVariables.set('accessToken', json.access_token);",
+                  "if (json.refresh_token) pm.collectionVariables.set('refreshToken', json.refresh_token);",
+                  "if (json.customer_id) pm.collectionVariables.set('customerId', json.customer_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"password\",\n  \"client_id\": \"banking-portal-client\",\n  \"client_secret\": \"banking-portal-secret\",\n  \"username\": \"meera.customer\",\n  \"password\": \"Customer@123\",\n  \"scope\": \"openid banking.read banking.write\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/oauth2/token",
+              "host": ["{{baseUrl}}"],
+              "path": ["oauth2", "token"]
+            }
+          }
+        },
+        {
+          "name": "Password Login - Rohit (Other Customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Other customer token issued (200)', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "if (json.access_token) pm.collectionVariables.set('accessToken', json.access_token);",
+                  "if (json.refresh_token) pm.collectionVariables.set('refreshToken', json.refresh_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"password\",\n  \"client_id\": \"banking-portal-client\",\n  \"client_secret\": \"banking-portal-secret\",\n  \"username\": \"rohit.customer\",\n  \"password\": \"Customer@123\",\n  \"scope\": \"openid banking.read banking.write\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/oauth2/token",
+              "host": ["{{baseUrl}}"],
+              "path": ["oauth2", "token"]
+            }
+          }
+        },
+        {
+          "name": "Refresh Access Token (Rotation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rotated token issued (200)', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "if (json.access_token) pm.collectionVariables.set('accessToken', json.access_token);",
+                  "if (json.refresh_token) pm.collectionVariables.set('refreshToken', json.refresh_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"refresh_token\",\n  \"client_id\": \"banking-portal-client\",\n  \"client_secret\": \"banking-portal-secret\",\n  \"refresh_token\": \"{{refreshToken}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/oauth2/token",
+              "host": ["{{baseUrl}}"],
+              "path": ["oauth2", "token"]
+            }
+          }
+        },
+        {
+          "name": "Client Credentials - S2S Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service token issued (200)', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "if (json.access_token) pm.collectionVariables.set('accessToken', json.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_id\": \"loan-service-client\",\n  \"client_secret\": \"loan-service-secret\",\n  \"scope\": \"internal.read\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/oauth2/token",
+              "host": ["{{baseUrl}}"],
+              "path": ["oauth2", "token"]
+            }
+          }
+        },
+        {
+          "name": "Register Customer User",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ananya.customer\",\n  \"password\": \"Customer@123\",\n  \"fullName\": \"Ananya Sharma\",\n  \"email\": \"ananya.sharma@example.com\",\n  \"customerId\": \"CUST-ANANYA-01\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Get UserInfo (Current Token)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/userinfo",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "userinfo"]
+            }
+          }
+        },
+        {
+          "name": "Get JWKS Public Keys",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/oauth2/jwks",
+              "host": ["{{baseUrl}}"],
+              "path": ["oauth2", "jwks"]
+            }
+          }
+        },
+        {
+          "name": "Rotate Signing Key (Admin Only)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/keys/rotate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "keys", "rotate"]
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "Account-Service",
       "description": "Savings & Current Account opening, KYC management, Debit/Credit ledger transactions, Dormancy governance, and Inter-service Validation (/api/v1/accounts).",

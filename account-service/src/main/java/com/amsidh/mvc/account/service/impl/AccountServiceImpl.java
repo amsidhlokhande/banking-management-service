@@ -24,6 +24,7 @@ import com.amsidh.mvc.account.messaging.AccountEventProducer;
 import com.amsidh.mvc.account.repository.AccountTransactionRepository;
 import com.amsidh.mvc.account.repository.BankAccountRepository;
 import com.amsidh.mvc.account.repository.CustomerKycRepository;
+import com.amsidh.mvc.account.security.SecurityContextHelper;
 import com.amsidh.mvc.account.service.AccountService;
 import com.amsidh.mvc.account.service.AccountTypePolicySubService;
 import com.amsidh.mvc.account.util.PiiMaskingUtil;
@@ -191,6 +192,7 @@ public class AccountServiceImpl implements AccountService {
         }
 
         BankAccount account = findAccountWithKycForUpdateOrThrow(accountNumber);
+        SecurityContextHelper.assertOwnerOrStaff(account.getCustomerKyc().getCustomerId());
         ensureAccountOperational(account);
 
         AccountTypePolicySubService policy = resolvePolicy(account.getAccountType());
@@ -321,9 +323,17 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     public PageResponse<AccountSummaryResponse> listAccounts(AccountStatus status, Pageable pageable) {
-        Page<BankAccount> page = status == null
-                ? accountRepository.findAllBy(pageable)
-                : accountRepository.findByStatus(status, pageable);
+        Page<BankAccount> page;
+        if (SecurityContextHelper.isPrivilegedStaffOrService()) {
+            page = status == null
+                    ? accountRepository.findAllBy(pageable)
+                    : accountRepository.findByStatus(status, pageable);
+        } else {
+            String customerId = SecurityContextHelper.currentCustomerIdOrThrow();
+            page = status == null
+                    ? accountRepository.findByCustomerKycCustomerId(customerId, pageable)
+                    : accountRepository.findByCustomerKycCustomerIdAndStatus(customerId, status, pageable);
+        }
 
         List<AccountSummaryResponse> items = page.getContent().stream()
                 .map(account -> toSummaryResponse(account, null))

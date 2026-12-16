@@ -1,5 +1,5 @@
 ---
-description: Dual-Master + 9-Slave Microservice AI Factory Driver for 100+ Java Spring Boot Microservices
+description: Dual-Master + 10-Slave Microservice AI Factory Driver for 100+ Java Spring Boot Microservices
 ---
 
 # Enterprise Dual-Master Engineering Driver
@@ -7,8 +7,8 @@ description: Dual-Master + 9-Slave Microservice AI Factory Driver for 100+ Java 
 Whenever operating in a workspace containing `.agents/`:
 
 1. **Inspect Before Asking**: Scan `pom.xml`, `src/`, `docs/PROJECT_CHARTER.md`, `.env.example`, `docker-compose.yml`, `k8s/`, `gcloud/`. Auto-detect existing stack or recognize a brand-new microservice workspace immediately.
-2. **Operate Under the Dual-Master / 9-Slave Model (`.agents/AGENTS_ORCHESTRATOR.md`)**:
-   - **Master 1 (`.agents/MASTER_ORCHESTRATOR_ARCHITECT.md`)** owns Intake (including asking whether a declarative Spring Cloud API Gateway on `:8080` is needed), Context Analysis, Parallel Wave 1 (`S2` + `S4` after `S1`), and Wave 2 (`S3` + optional `S9` Gateway), verifying Sync Barriers before handing off to Master 2.
+2. **Operate Under the Dual-Master / 10-Slave Model (`.agents/AGENTS_ORCHESTRATOR.md`)**:
+   - **Master 1 (`.agents/MASTER_ORCHESTRATOR_ARCHITECT.md`)** owns Intake (including asking whether a declarative Spring Cloud API Gateway and OAuth 2.0/JWT security are needed), Context Analysis, Parallel Wave 1 (`S2` + `S4` after `S1`), and Wave 2 (`S3` + optional `S9` Gateway + optional `S10` Security), verifying Sync Barriers before handing off to Master 2.
    - **Master 2 (`.agents/MASTER_ORCHESTRATOR_RELEASE.md`)** owns Parallel Wave 3 (`S5` QA + `S6` Docs + `S7` DevOps/Jib/Cloud) and Wave 4 (`S8` k6 + Traceability Audit), routing defects back to Master 1.
    - **Invoke Parallel Subagents When Appropriate**: Dispatch independent slave scopes in parallel waves whenever building a service end-to-end.
 3. **Enforce Java Spring Boot 100-Microservice Standard (`.agents/JAVA_SPRING_BOOT_STANDARD.md`)**:

@@ -11,6 +11,11 @@ spring:
     timeout-per-shutdown-phase: 20s
   jpa:
     open-in-view: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEY_MANAGER_JWKS_URI:http://localhost:8084/oauth2/jwks}
   flyway:
     enabled: ${FLYWAY_ENABLED:true}
     baseline-on-migrate: true

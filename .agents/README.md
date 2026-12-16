@@ -1,6 +1,6 @@
 # 🤖 Antigravity Enterprise Microservice AI Factory (100+ Microservices Ready)
 
-Welcome to the **Dual-Master / 9-Slave Multi-Agent Engineering Factory** — designed so you can **copy this `.agents/` folder into any new microservice folder**, give only your **core business requirement**, and have an elite autonomous engineering squad architect, scaffold, build, test, visually document, containerize (Jib), deploy (Windows, Docker Compose, Kubernetes, Google Cloud), optionally expose via a declarative **Spring Cloud API Gateway (`:8080`)**, and load-test the entire microservice end-to-end.
+Welcome to the **Dual-Master / 10-Slave Multi-Agent Engineering Factory** — designed so you can **copy this `.agents/` folder into any new microservice folder**, give only your **core business requirement**, and have an elite autonomous engineering squad architect, scaffold, build, test, visually document, containerize (Jib), deploy (Windows, Docker Compose, Kubernetes, Google Cloud), optionally expose via a declarative **Spring Cloud API Gateway (`:8080`)**, secure via **OAuth 2.0 / JWT (`S10`)**, and load-test the entire microservice end-to-end.
 
 > 📘 **New Here? Follow the Step-by-Step Playbook**: **[`HOW_TO_USE.md`](HOW_TO_USE.md)** *(Includes copy-paste prompts, 1–2 word intake commands, Jib/env toggles, and verification checklist)*
 
@@ -45,6 +45,7 @@ Every Java Spring Boot microservice built with `.agents/` strictly follows [`JAV
 | **Slave 7** | [`slaves/S7_JIB_DEVOPS_CLOUD_AGENT.md`](slaves/S7_JIB_DEVOPS_CLOUD_AGENT.md) | Jib (`DOCKER_USERNAME`/`PASSWORD`/`JIB_SKIP`), Windows `.ps1`, Compose, `k8s/`, `gcloud/`, CI/CD. | Master 2 |
 | **Slave 8** | [`slaves/S8_PERFORMANCE_K6_SRE_AGENT.md`](slaves/S8_PERFORMANCE_K6_SRE_AGENT.md) | Dynamic k6 load tests (`name` tags, W3C `traceparent`), bottleneck RCA & SLA report. | Master 2 |
 | **Slave 9** | [`slaves/S9_API_GATEWAY_AGENT.md`](slaves/S9_API_GATEWAY_AGENT.md) | Optional declarative Spring Cloud Gateway (`:8080` single entry, YAML routes, context paths, load balancing). | Master 1 |
+| **Slave 10** | [`slaves/S10_SECURITY_OAUTH2_AGENT.md`](slaves/S10_SECURITY_OAUTH2_AGENT.md) | OAuth 2.0 Key Manager, JWT Gateway auth, service-level RBAC (`@PreAuthorize`) & ownership checks. | Master 1 |
 
 ---
 

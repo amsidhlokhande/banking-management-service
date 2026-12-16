@@ -21,14 +21,17 @@ data:
       CREATE DATABASE IF NOT EXISTS account_db;
       CREATE DATABASE IF NOT EXISTS loan_db;
       CREATE DATABASE IF NOT EXISTS card_db;
+      CREATE DATABASE IF NOT EXISTS auth_db;
 
       CREATE USER IF NOT EXISTS 'account_user'@'%' IDENTIFIED BY '${MYSQL_APP_PASSWORD}';
       CREATE USER IF NOT EXISTS 'loan_user'@'%' IDENTIFIED BY '${MYSQL_APP_PASSWORD}';
       CREATE USER IF NOT EXISTS 'card_user'@'%' IDENTIFIED BY '${MYSQL_APP_PASSWORD}';
+      CREATE USER IF NOT EXISTS 'auth_user'@'%' IDENTIFIED BY '${MYSQL_APP_PASSWORD}';
 
       GRANT ALL PRIVILEGES ON account_db.* TO 'account_user'@'%';
       GRANT ALL PRIVILEGES ON loan_db.* TO 'loan_user'@'%';
       GRANT ALL PRIVILEGES ON card_db.* TO 'card_user'@'%';
+      GRANT ALL PRIVILEGES ON auth_db.* TO 'auth_user'@'%';
       FLUSH PRIVILEGES;
     EOSQL
 ---

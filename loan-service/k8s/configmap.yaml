@@ -10,6 +10,7 @@ data:
   DEVTOOLS_ENABLED: "false"
   SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
   ACCOUNT_SERVICE_URL: "http://account-service.banking-platform.svc.cluster.local:8081"
+  KEY_MANAGER_JWKS_URI: "http://key-manager-service.banking-platform.svc.cluster.local:8084/oauth2/jwks"
   KAFKA_BOOTSTRAP_SERVERS: "kafka.banking-platform.svc.cluster.local:9092"
   LOAN_EVENTS_TOPIC: "loan.events.v1"
   ACCOUNT_EVENTS_TOPIC: "account.events.v1"

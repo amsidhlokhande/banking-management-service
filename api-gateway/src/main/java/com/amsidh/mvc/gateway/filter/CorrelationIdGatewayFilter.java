@@ -8,7 +8,9 @@ import org.slf4j.MDC;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.http.server.reactive.ServerHttpRequestDecorator;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ServerWebExchange;
@@ -42,9 +44,17 @@ public class CorrelationIdGatewayFilter implements GlobalFilter, Ordered {
         String traceId = currentSpan != null ? currentSpan.context().traceId() : "";
         String spanId = currentSpan != null ? currentSpan.context().spanId() : "";
 
-        ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
-                .header(CORRELATION_HEADER, correlationId)
-                .build();
+        // Always expose a mutable HttpHeaders copy so downstream Gateway filters (e.g. CircuitBreaker fallback)
+        // never hit ReadOnlyHttpHeaders UnsupportedOperationException after Spring Security WebFilterChainProxy.
+        ServerHttpRequest targetRequest = new ServerHttpRequestDecorator(exchange.getRequest()) {
+            @Override
+            public HttpHeaders getHeaders() {
+                HttpHeaders copy = new HttpHeaders();
+                copy.putAll(super.getHeaders());
+                copy.set(CORRELATION_HEADER, correlationId);
+                return copy;
+            }
+        };
 
         exchange.getResponse().getHeaders().set(CORRELATION_HEADER, correlationId);
         if (StringUtils.hasText(traceId)) {
@@ -57,7 +67,7 @@ public class CorrelationIdGatewayFilter implements GlobalFilter, Ordered {
                 ? exchange.getRequest().getRemoteAddress().getAddress().getHostAddress()
                 : "unknown";
 
-        return chain.filter(exchange.mutate().request(mutatedRequest).build())
+        return chain.filter(exchange.mutate().request(targetRequest).build())
                 .doFinally(signalType -> {
                     long elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L;
                     int statusCode = exchange.getResponse().getStatusCode() != null

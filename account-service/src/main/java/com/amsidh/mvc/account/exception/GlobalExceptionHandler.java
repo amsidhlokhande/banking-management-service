@@ -9,6 +9,7 @@ import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -82,6 +83,14 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, "ERR_CONCURRENT_MODIFICATION",
                 "Concurrent update detected on account; please retry",
                 "Retry the request safely with the same idempotent transactionRef.", null, request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<CommonErrorResponse> handleAccessDenied(
+            AccessDeniedException ex, HttpServletRequest request) {
+        log.warn("Forbidden access at path={}: {}", request.getRequestURI(), ex.getMessage());
+        return buildResponse(HttpStatus.FORBIDDEN, "ERR_FORBIDDEN",
+                ex.getMessage(), "Verify required role/ownership permissions.", null, request);
     }
 
     @ExceptionHandler(Exception.class)

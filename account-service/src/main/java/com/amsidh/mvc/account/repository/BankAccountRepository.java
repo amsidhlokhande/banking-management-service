@@ -37,6 +37,12 @@ public interface BankAccountRepository extends JpaRepository<BankAccount, Long> 
     Page<BankAccount> findByStatus(AccountStatus status, Pageable pageable);
 
     @EntityGraph(attributePaths = "customerKyc")
+    Page<BankAccount> findByCustomerKycCustomerId(String customerId, Pageable pageable);
+
+    @EntityGraph(attributePaths = "customerKyc")
+    Page<BankAccount> findByCustomerKycCustomerIdAndStatus(String customerId, AccountStatus status, Pageable pageable);
+
+    @EntityGraph(attributePaths = "customerKyc")
     List<BankAccount> findByStatusAndLastActivityAtBefore(AccountStatus status, Instant cutoff);
 
     boolean existsByAccountNumber(String accountNumber);

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: key-manager-service
+  namespace: banking-platform
+  labels:
+    app: key-manager-service
+spec:
+  type: ClusterIP
+  selector:
+    app: key-manager-service
+  ports:
+    - name: http
+      port: 8084
+      targetPort: 8084

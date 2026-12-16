@@ -11,9 +11,10 @@
 1. **`S2` Core Scaffolder**: Generate `pom.xml` (`pom-microservice-template.xml` with Scalar `/scalar`, Actuator, DevTools, Lombok, Jib), `com.amsidh.mvc.<service>/{client,config,controller,dto,entity,exception,filter,repository,service,util}`, `TraceabilityMdcFilter`, `GlobalExceptionHandler` + 8-key `CommonErrorResponse`, and all 5 YAML files (`application.yaml`, `application-dev.yaml`, `application-uat.yaml`, `application-prod.yaml`, `src/test/resources/application-test.yaml`).
 2. **`S4` Traceability & PII Logging**: Configure `logback-spring.xml` (JSON in `uat/prod/docker/k8s/gcloud` with full & partial PII masking), `PiiMaskingUtil`, and Micrometer OTel propagation across Sync HTTP, `@Async`, `CompletableFuture`, `ExecutorService`, and Kafka/messaging.
 
-### Step 2.2: Wave 2 Business Implementation (`S3`) & Wave 3 QA (`S5`)
+### Step 2.2: Wave 2 Business Implementation (`S3`), Optional Gateway (`S9`) & Security (`S10`), and Wave 3 QA (`S5`)
 1. **`S3` Business Developer**: Implement domain controllers, DTOs, entities, repositories, external `client/` beans, and services (never annotating pure in-memory cache reads with `@Transactional`).
-2. **`S5` QA Engineer**: Run `mvn test` using `application-test.yaml` verifying business rules, `TraceabilityMdcFilter`, async OTel continuity, PII masking, and 8-key error payloads (`>= 80%` coverage).
+2. **`S10` Security Specialist (when `G1` active)**: Wire OAuth 2.0 Key Manager (`access`/`refresh` tokens + JWKS), Gateway JWT validation, and downstream `@PreAuthorize` RBAC + customer ownership enforcement (`SPRING_SECURITY_OAUTH2_TEMPLATES.md`).
+3. **`S5` QA Engineer**: Run `mvn test` using `application-test.yaml` verifying business rules, security (`401`/`403`/`200`), `TraceabilityMdcFilter`, async OTel continuity, PII masking, and 8-key error payloads (`>= 80%` coverage).
 
 ### Step 2.3: Domain Logic & Selected Good-to-Haves (`G1`–`G7`)
 1. Implement strict layered flow: `Controller/Router ➔ Service/UseCase ➔ Repository/Adapter`.

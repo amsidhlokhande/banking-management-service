@@ -15,4 +15,5 @@ data:
   KAFKA_TOPIC_LOAN_EVENTS: "loan.events.v1"
   KAFKA_TOPIC_CARD_EVENTS: "card.events.v1"
   OTEL_TRACING_PROBABILITY: "1.0"
+  KEY_MANAGER_JWKS_URI: "http://key-manager-service.banking-platform.svc.cluster.local:8084/oauth2/jwks"
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.banking-platform.svc.cluster.local:4318/v1/traces"

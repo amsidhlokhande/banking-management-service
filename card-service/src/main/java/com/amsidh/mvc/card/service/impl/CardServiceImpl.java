@@ -22,6 +22,7 @@ import com.amsidh.mvc.card.exception.ResourceNotFoundException;
 import com.amsidh.mvc.card.messaging.CardEventProducer;
 import com.amsidh.mvc.card.repository.BankCardRepository;
 import com.amsidh.mvc.card.repository.CardTransactionRepository;
+import com.amsidh.mvc.card.security.SecurityContextHelper;
 import com.amsidh.mvc.card.service.CardProductSubService;
 import com.amsidh.mvc.card.service.CardService;
 import com.amsidh.mvc.card.util.PiiMaskingUtil;
@@ -131,6 +132,7 @@ public class CardServiceImpl implements CardService {
     @CacheEvict(cacheNames = "cardDetails", key = "#cardId")
     public CardResponse activateCard(Long cardId, ActivateCardRequest request) {
         BankCard card = findCardOrThrow(cardId);
+        SecurityContextHelper.assertOwnerOrStaff(card.getCustomerId());
         if (card.getStatus() != CardStatus.INACTIVE) {
             throw new BusinessValidationException(
                     "ERR_CARD_INVALID_STATE",
@@ -155,6 +157,7 @@ public class CardServiceImpl implements CardService {
     @CacheEvict(cacheNames = "cardDetails", key = "#cardId")
     public CardResponse updateCardStatus(Long cardId, UpdateCardStatusRequest request) {
         BankCard card = findCardOrThrow(cardId);
+        SecurityContextHelper.assertOwnerOrStaff(card.getCustomerId());
         CardStatus target = request.status();
         validateStatusTransition(card, target);
 
@@ -172,6 +175,7 @@ public class CardServiceImpl implements CardService {
     @CacheEvict(cacheNames = "cardDetails", key = "#cardId")
     public CardTransactionResponse authorizeTransaction(Long cardId, AuthorizeCardTxnRequest request) {
         BankCard card = findCardOrThrow(cardId);
+        SecurityContextHelper.assertOwnerOrStaff(card.getCustomerId());
         if (card.getStatus() != CardStatus.ACTIVE || !card.isPinSet()) {
             throw new BusinessValidationException(
                     "ERR_CARD_INVALID_STATE",
@@ -259,6 +263,10 @@ public class CardServiceImpl implements CardService {
 
     @Override
     public PageResponse<CardResponse> getCardsByAccount(String accountNumber, Pageable pageable) {
+        if (!SecurityContextHelper.isPrivilegedStaffOrService()) {
+            AccountValidationDto validation = accountServiceClient.validateAccount(accountNumber);
+            SecurityContextHelper.assertOwnerOrStaff(validation.customerId());
+        }
         Page<CardResponse> page = bankCardRepository.findByAccountNumber(accountNumber, pageable)
                 .map(CardResponse::from);
         return PageResponse.from(page);

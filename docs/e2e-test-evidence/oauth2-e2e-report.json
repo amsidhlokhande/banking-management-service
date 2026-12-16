@@ -1,0 +1,394 @@
+﻿{
+    "timestamp":  "2026-12-16T15:59:36Z",
+    "baseUrl":  "https://api.banking.com/banking",
+    "total":  42,
+    "passed":  42,
+    "failed":  0,
+    "artifacts":  {
+                      "accountNumber":  "ACC968667034694",
+                      "customerId":  "CUST-96888AB7",
+                      "loanNumber":  "LN-235C02415B81",
+                      "cardId":  125,
+                      "registeredUser":  "e2euser6943"
+                  },
+    "checks":  [
+                   {
+                       "id":  "01-OIDC",
+                       "method":  "GET",
+                       "path":  "/.well-known/openid-configuration",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "OIDC discovery document"
+                   },
+                   {
+                       "id":  "02-JWKS",
+                       "method":  "GET",
+                       "path":  "/oauth2/jwks",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Public RSA JWK Set"
+                   },
+                   {
+                       "id":  "03-DOCS-ACCT",
+                       "method":  "GET",
+                       "path":  "/docs/account-service/v3/api-docs",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Public OpenAPI spec via gateway"
+                   },
+                   {
+                       "id":  "04-NOAUTH-ACCT",
+                       "method":  "GET",
+                       "path":  "/api/v1/accounts",
+                       "expected":  401,
+                       "actual":  401,
+                       "passed":  true,
+                       "description":  "Reject unauthenticated account list at gateway"
+                   },
+                   {
+                       "id":  "05-BADJWT-LOAN",
+                       "method":  "GET",
+                       "path":  "/api/v1/loans/LN-0000",
+                       "expected":  401,
+                       "actual":  401,
+                       "passed":  true,
+                       "description":  "Reject invalid JWT at gateway"
+                   },
+                   {
+                       "id":  "06-NOAUTH-CARD",
+                       "method":  "GET",
+                       "path":  "/api/v1/cards/1",
+                       "expected":  401,
+                       "actual":  401,
+                       "passed":  true,
+                       "description":  "Reject unauthenticated card read at gateway"
+                   },
+                   {
+                       "id":  "07-LOGIN-TELLER",
+                       "method":  "POST",
+                       "path":  "/oauth2/token",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Teller password login"
+                   },
+                   {
+                       "id":  "08-USERINFO",
+                       "method":  "GET",
+                       "path":  "/api/v1/auth/userinfo",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Verify teller claims via userinfo"
+                   },
+                   {
+                       "id":  "09-REFRESH-ROTATE",
+                       "method":  "POST",
+                       "path":  "/oauth2/token",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Rotate teller refresh token"
+                   },
+                   {
+                       "id":  "10-REFRESH-REUSE",
+                       "method":  "POST",
+                       "path":  "/oauth2/token",
+                       "expected":  401,
+                       "actual":  401,
+                       "passed":  true,
+                       "description":  "Reuse of rotated refresh token rejected"
+                   },
+                   {
+                       "id":  "11-CLIENT-CREDS",
+                       "method":  "POST",
+                       "path":  "/oauth2/token",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Service-to-service client_credentials grant"
+                   },
+                   {
+                       "id":  "12-LOGIN-MEERA",
+                       "method":  "POST",
+                       "path":  "/oauth2/token",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Customer Meera password login"
+                   },
+                   {
+                       "id":  "13-LOGIN-ROHIT",
+                       "method":  "POST",
+                       "path":  "/oauth2/token",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Other customer Rohit password login"
+                   },
+                   {
+                       "id":  "14-CUST-OPEN-FORBID",
+                       "method":  "POST",
+                       "path":  "/api/v1/accounts",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Customer cannot open accounts (403)"
+                   },
+                   {
+                       "id":  "15-TELLER-OPEN-ACCT",
+                       "method":  "POST",
+                       "path":  "/api/v1/accounts",
+                       "expected":  201,
+                       "actual":  201,
+                       "passed":  true,
+                       "description":  "Teller opens Savings account"
+                   },
+                   {
+                       "id":  "16-REGISTER-CUST",
+                       "method":  "POST",
+                       "path":  "/api/v1/auth/register",
+                       "expected":  201,
+                       "actual":  201,
+                       "passed":  true,
+                       "description":  "Register customer credentials for new account"
+                   },
+                   {
+                       "id":  "17-LOGIN-OWNER",
+                       "method":  "POST",
+                       "path":  "/oauth2/token",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Login newly registered account owner"
+                   },
+                   {
+                       "id":  "18-CUST-KYC-FORBID",
+                       "method":  "PUT",
+                       "path":  "/api/v1/accounts/ACC968667034694/kyc",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Owner cannot self-verify KYC (403)"
+                   },
+                   {
+                       "id":  "19-TELLER-KYC-OK",
+                       "method":  "PUT",
+                       "path":  "/api/v1/accounts/ACC968667034694/kyc",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Teller verifies customer KYC (200)"
+                   },
+                   {
+                       "id":  "20-OTHER-READ-ACCT-403",
+                       "method":  "GET",
+                       "path":  "/api/v1/accounts/ACC968667034694",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Cross-customer GET account blocked (403)"
+                   },
+                   {
+                       "id":  "21-OWNER-READ-ACCT-200",
+                       "method":  "GET",
+                       "path":  "/api/v1/accounts/ACC968667034694",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Owner GET own account succeeds (200)"
+                   },
+                   {
+                       "id":  "22-OWNER-LIST-SCOPED",
+                       "method":  "GET",
+                       "path":  "/api/v1/accounts?page=0\u0026size=20",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Customer list returns only own account"
+                   },
+                   {
+                       "id":  "23-OTHER-TXN-403",
+                       "method":  "POST",
+                       "path":  "/api/v1/accounts/ACC968667034694/transactions",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Cross-customer account transaction blocked (403)"
+                   },
+                   {
+                       "id":  "24-OWNER-TXN-201",
+                       "method":  "POST",
+                       "path":  "/api/v1/accounts/ACC968667034694/transactions",
+                       "expected":  201,
+                       "actual":  201,
+                       "passed":  true,
+                       "description":  "Owner credits own account (201)"
+                   },
+                   {
+                       "id":  "25-OTHER-LOAN-APPLY-403",
+                       "method":  "POST",
+                       "path":  "/api/v1/loans/apply",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Other customer cannot apply loan for someone else (403)"
+                   },
+                   {
+                       "id":  "26-OWNER-LOAN-APPLY",
+                       "method":  "POST",
+                       "path":  "/api/v1/loans/apply",
+                       "expected":  201,
+                       "actual":  201,
+                       "passed":  true,
+                       "description":  "Owner applies for Personal loan with Bearer relay"
+                   },
+                   {
+                       "id":  "27-CUST-DISBURSE-403",
+                       "method":  "POST",
+                       "path":  "/api/v1/loans/LN-235C02415B81/disburse",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Customer cannot disburse own loan (403)"
+                   },
+                   {
+                       "id":  "28-TELLER-DISBURSE-200",
+                       "method":  "POST",
+                       "path":  "/api/v1/loans/LN-235C02415B81/disburse",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Teller disburses loan (200)"
+                   },
+                   {
+                       "id":  "29-OWNER-EMI-200",
+                       "method":  "POST",
+                       "path":  "/api/v1/loans/LN-235C02415B81/repay-emi",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Owner pays loan EMI (200)"
+                   },
+                   {
+                       "id":  "30-OTHER-LOAN-GET-403",
+                       "method":  "GET",
+                       "path":  "/api/v1/loans/LN-235C02415B81",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Cross-customer loan read blocked (403)"
+                   },
+                   {
+                       "id":  "31-OWNER-LOAN-GET-200",
+                       "method":  "GET",
+                       "path":  "/api/v1/loans/LN-235C02415B81",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Owner gets own loan details (200)"
+                   },
+                   {
+                       "id":  "32-OWNER-LOAN-FORECLOSE",
+                       "method":  "POST",
+                       "path":  "/api/v1/loans/LN-235C02415B81/foreclose",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Owner forecloses loan (200)"
+                   },
+                   {
+                       "id":  "33-CUST-ISSUE-CARD-403",
+                       "method":  "POST",
+                       "path":  "/api/v1/cards/issue",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Customer cannot self-issue card (403)"
+                   },
+                   {
+                       "id":  "34-TELLER-ISSUE-CARD",
+                       "method":  "POST",
+                       "path":  "/api/v1/cards/issue",
+                       "expected":  201,
+                       "actual":  201,
+                       "passed":  true,
+                       "description":  "Teller issues Debit card (201)"
+                   },
+                   {
+                       "id":  "35-OTHER-CARD-ACTIVATE-403",
+                       "method":  "POST",
+                       "path":  "/api/v1/cards/125/activate",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Cross-customer card activation blocked (403)"
+                   },
+                   {
+                       "id":  "36-OWNER-CARD-ACTIVATE-200",
+                       "method":  "POST",
+                       "path":  "/api/v1/cards/125/activate",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Owner activates own card (200)"
+                   },
+                   {
+                       "id":  "37-CUST-CARD-LIMITS-403",
+                       "method":  "PATCH",
+                       "path":  "/api/v1/cards/125/limits",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Customer cannot raise own card limits (403)"
+                   },
+                   {
+                       "id":  "38-TELLER-CARD-LIMITS-200",
+                       "method":  "PATCH",
+                       "path":  "/api/v1/cards/125/limits",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Teller updates card limits (200)"
+                   },
+                   {
+                       "id":  "39-OWNER-CARD-AUTH-200",
+                       "method":  "POST",
+                       "path":  "/api/v1/cards/125/authorize",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Owner authorizes Debit card purchase (200)"
+                   },
+                   {
+                       "id":  "40-OTHER-CARD-GET-403",
+                       "method":  "GET",
+                       "path":  "/api/v1/cards/125",
+                       "expected":  403,
+                       "actual":  403,
+                       "passed":  true,
+                       "description":  "Cross-customer card inquiry blocked (403)"
+                   },
+                   {
+                       "id":  "41-OWNER-CARD-GET-200",
+                       "method":  "GET",
+                       "path":  "/api/v1/cards/125",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Owner gets card details (200)"
+                   },
+                   {
+                       "id":  "42-OWNER-CARD-FREEZE-200",
+                       "method":  "PATCH",
+                       "path":  "/api/v1/cards/125/status",
+                       "expected":  200,
+                       "actual":  200,
+                       "passed":  true,
+                       "description":  "Owner freezes card (200)"
+                   }
+               ]
+}

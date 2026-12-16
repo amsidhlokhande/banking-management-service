@@ -52,7 +52,8 @@ Whenever `.agents/` is placed inside a new service directory and the user states
 3. Async Messaging?              ➔ [A] Kafka + Outbox (Recommended)  [B] Sync REST Only  [C] RabbitMQ
 4. External Clients (`client/`)? ➔ [list downstream services or "none"]
 5. API Gateway (`api-gateway :8080`)? ➔ [A] Yes — Scaffold / register declarative Spring Cloud Gateway route on :8080 (Recommended for multi-service)  [B] No — Direct service ports only
-6. Mandatory Standards Applied   ➔ [Locked] com.amsidh.mvc.* | Filter/MDC | PII JSON Logs | Scalar (/scalar)
+6. Security / Auth (`S10`)?      ➔ [A] OAuth 2.0 + Key Manager (RS256 JWKS + Access/Refresh Tokens) [Recommended]  [B] Stateless JWT  [C] Username/Password  [D] None
+7. Mandatory Standards Applied   ➔ [Locked] com.amsidh.mvc.* | Filter/MDC | PII JSON Logs | Scalar (/scalar)
                                    Micrometer OTel (Sync/Async/CompletableFuture) | Jib (DOCKER_* / JIB_SKIP)
                                    Docs Portal (/docs HTML + README.md: Windows, Compose, K8s, GCloud)
 ```

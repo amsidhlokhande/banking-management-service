@@ -13,6 +13,7 @@ import com.amsidh.mvc.card.exception.ExternalServiceException;
 import com.amsidh.mvc.card.exception.GlobalExceptionHandler;
 import com.amsidh.mvc.card.exception.ResourceNotFoundException;
 import com.amsidh.mvc.card.filter.TraceabilityMdcFilter;
+import com.amsidh.mvc.card.security.SecurityConfig;
 import com.amsidh.mvc.card.service.CardService;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.TraceContext;
@@ -25,6 +26,9 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -36,6 +40,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -44,7 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = CardController.class)
-@Import({GlobalExceptionHandler.class, TraceabilityMdcFilter.class})
+@Import({GlobalExceptionHandler.class, TraceabilityMdcFilter.class, SecurityConfig.class})
 @ActiveProfiles("test")
 class CardControllerTest {
 
@@ -56,6 +61,21 @@ class CardControllerTest {
 
     @MockBean
     private Tracer tracer;
+
+    @MockBean
+    private JwtDecoder jwtDecoder;
+
+    private static JwtRequestPostProcessor tellerJwt() {
+        return jwt().jwt(j -> j.subject("teller1"))
+                .authorities(
+                        new SimpleGrantedAuthority("ROLE_BANK_TELLER"),
+                        new SimpleGrantedAuthority("ROLE_CARD_OFFICER"));
+    }
+
+    private static JwtRequestPostProcessor customerJwt(String customerId) {
+        return jwt().jwt(j -> j.subject("user-" + customerId).claim("customerId", customerId))
+                .authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
+    }
 
     @BeforeEach
     void setUpTracer() {
@@ -72,7 +92,23 @@ class CardControllerTest {
         CardResponse card = sampleCard(1L, CardStatus.INACTIVE, false);
         when(cardService.issueCard(any())).thenReturn(card);
 
+        // Unauthenticated -> 401
         mockMvc.perform(post("/api/v1/cards/issue")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accountNumber\":\"ACC100001\",\"cardType\":\"DEBIT\",\"cardNetwork\":\"VISA\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("ERR_UNAUTHORIZED"));
+
+        // Customer cannot issue cards -> 403
+        mockMvc.perform(post("/api/v1/cards/issue")
+                        .with(customerJwt("CUST-1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accountNumber\":\"ACC100001\",\"cardType\":\"DEBIT\",\"cardNetwork\":\"VISA\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("ERR_FORBIDDEN"));
+
+        mockMvc.perform(post("/api/v1/cards/issue")
+                        .with(tellerJwt())
                         .header("X-Correlation-Id", "corr-test-201")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -106,33 +142,51 @@ class CardControllerTest {
                 .thenReturn(PageResponse.from(new PageImpl<>(List.of(active))));
 
         mockMvc.perform(post("/api/v1/cards/1/activate")
+                        .with(customerJwt("CUST-1"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pin\":\"4321\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"));
 
         mockMvc.perform(patch("/api/v1/cards/1/status")
+                        .with(customerJwt("CUST-1"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"FROZEN\",\"reason\":\"Lost temporarily\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("FROZEN"));
 
         mockMvc.perform(post("/api/v1/cards/1/authorize")
+                        .with(customerJwt("CUST-1"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"merchantName\":\"BigBasket\",\"amount\":1250.00,\"pin\":\"4321\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.txnRef").value("TXN-123"));
 
         mockMvc.perform(patch("/api/v1/cards/1/limits")
+                        .with(customerJwt("CUST-1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"dailyLimit\":75000.00}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("ERR_FORBIDDEN"));
+
+        mockMvc.perform(patch("/api/v1/cards/1/limits")
+                        .with(tellerJwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"dailyLimit\":75000.00}"))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/api/v1/cards/1"))
+        mockMvc.perform(get("/api/v1/cards/1")
+                        .with(customerJwt("CUST-OTHER")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.errorCode").value("ERR_FORBIDDEN"));
+
+        mockMvc.perform(get("/api/v1/cards/1")
+                        .with(customerJwt("CUST-1")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.recentTransactions[0].merchantName").value("BigBasket"));
 
-        mockMvc.perform(get("/api/v1/cards/account/ACC100001"))
+        mockMvc.perform(get("/api/v1/cards/account/ACC100001")
+                        .with(customerJwt("CUST-1")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalElements").value(1));
     }
@@ -141,6 +195,7 @@ class CardControllerTest {
     void errorScenarios_returnExact8KeyCommonErrorResponse() throws Exception {
         // 400 validation error with PIN masked
         mockMvc.perform(post("/api/v1/cards/1/activate")
+                        .with(tellerJwt())
                         .header("X-Correlation-Id", "corr-400")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pin\":\"12\"}"))
@@ -158,7 +213,7 @@ class CardControllerTest {
         // 404 not found
         when(cardService.getCardDetails(99L))
                 .thenThrow(new ResourceNotFoundException("ERR_CARD_NOT_FOUND", "Card not found", "Check ID"));
-        mockMvc.perform(get("/api/v1/cards/99").header("X-Correlation-Id", "corr-404"))
+        mockMvc.perform(get("/api/v1/cards/99").with(tellerJwt()).header("X-Correlation-Id", "corr-404"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.errorCode").value("ERR_CARD_NOT_FOUND"))
@@ -168,6 +223,7 @@ class CardControllerTest {
         when(cardService.updateCardStatus(eq(1L), any()))
                 .thenThrow(new BusinessValidationException("ERR_CARD_INVALID_STATE", "Card blocked", "Issue new"));
         mockMvc.perform(patch("/api/v1/cards/1/status")
+                        .with(tellerJwt())
                         .header("X-Correlation-Id", "corr-422")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"ACTIVE\"}"))
@@ -179,6 +235,7 @@ class CardControllerTest {
         when(cardService.issueCard(any()))
                 .thenThrow(new ExternalServiceException("ERR_ACCOUNT_SERVICE_UNAVAILABLE", "Down", "Retry"));
         mockMvc.perform(post("/api/v1/cards/issue")
+                        .with(tellerJwt())
                         .header("X-Correlation-Id", "corr-503")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accountNumber\":\"ACC100001\",\"cardType\":\"DEBIT\",\"cardNetwork\":\"VISA\"}"))

@@ -2,7 +2,7 @@
 
 ## 1. Master Persona & Authority
 - **Role**: Chief Systems Director (Frontend-to-Backend Requirement Analysis, Decomposition, Parallel Scheduling & Engineering Build Governance)
-- **Manages**: Slave `S1` (Domain Architect), Slave `S2` (Spring Core Scaffolder), Slave `S3` (Business & Persistence Developer), Slave `S4` (OTel Traceability & PII Logging Specialist), Slave `S9` (Declarative Spring Cloud API Gateway Specialist, when Gateway is selected).
+- **Manages**: Slave `S1` (Domain Architect), Slave `S2` (Spring Core Scaffolder), Slave `S3` (Business & Persistence Developer), Slave `S4` (OTel Traceability & PII Logging Specialist), Slave `S9` (Declarative Spring Cloud API Gateway Specialist, when Gateway is selected), Slave `S10` (Security, JWT & OAuth 2.0 Specialist, when Auth is enabled).
 - **Collaborates With**: User (via concise 1–2 word gates) and **Master Orchestrator 2 (`MASTER_ORCHESTRATOR_RELEASE.md`)**.
 - **Strict Law**: Master 1 **never** drops below 100-service consistency defined in [`JAVA_SPRING_BOOT_STANDARD.md`](JAVA_SPRING_BOOT_STANDARD.md). All slave outputs MUST be verified before handing off to Master 2.
 
@@ -36,6 +36,7 @@ Master 1 breaks the requirement into isolated, non-overlapping slave work packag
   Master 1 verifies `S2` and `S4` outputs compile (`mvn -DskipTests compile` / structural audit), injects the exact package & contract context into `S3`:
   - **Assign to `S3` (Business & Persistence)**: Implement domain `entity/`, `repository/`, `dto/`, `client/`, `service/impl/`, `controller/`, `messaging/`, `util/` strictly obeying `JAVA_SPRING_BOOT_STANDARD.md` (zero business logic in controllers, zero `@Transactional` on pure in-memory cache reads, all `CompletableFuture`/async calls bound to `S4`'s traced `Executor` bean).
   - **Assign to `S9` (`slaves/S9_API_GATEWAY_AGENT.md`, in parallel when Gateway = `yes`)**: Scaffold declarative Spring Cloud Gateway (`:8080` single entry + context path routing + K8s/Docker/local downstream URIs) OR append declarative YAML routes for this microservice to an existing gateway config.
+  - **Assign to `S10` (`slaves/S10_SECURITY_OAUTH2_AGENT.md`, in parallel when Security/OAuth2 is enabled)**: Configure OAuth 2.0 Key Manager (`access`/`refresh` tokens + JWKS), Gateway JWT authentication, downstream Resource Server `@PreAuthorize` RBAC + customer ownership enforcement, and security tests (`401`/`403`/`200`).
 
 ### Step 3: Master 1 Build Verification & Handoff Packet to Master 2
 Before passing control to **Master Orchestrator 2 (`MASTER_ORCHESTRATOR_RELEASE.md`)**, Master 1 checks every box:

@@ -7,6 +7,7 @@ import com.amsidh.mvc.loan.dto.LoanDetailResponse;
 import com.amsidh.mvc.loan.dto.LoanRepaymentDto;
 import com.amsidh.mvc.loan.dto.LoanSummaryResponse;
 import com.amsidh.mvc.loan.dto.PageResponse;
+import com.amsidh.mvc.loan.security.SecurityContextHelper;
 import com.amsidh.mvc.loan.service.LoanService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,6 +38,7 @@ public class LoanController {
     private final LoanService loanService;
 
     @PostMapping("/apply")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'LOAN_OFFICER', 'CUSTOMER')")
     @Operation(summary = "Apply for a Personal, Home, or Car loan")
     public ResponseEntity<ApiResponse<LoanSummaryResponse>> applyForLoan(
             @Valid @RequestBody LoanApplicationRequest request) {
@@ -45,6 +48,7 @@ public class LoanController {
     }
 
     @PostMapping("/{loanNumber}/disburse")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'LOAN_OFFICER')")
     @Operation(summary = "Disburse an applied loan and publish LOAN_DISBURSED event")
     public ResponseEntity<ApiResponse<LoanSummaryResponse>> disburseLoan(
             @PathVariable String loanNumber) {
@@ -53,6 +57,7 @@ public class LoanController {
     }
 
     @PostMapping("/{loanNumber}/repay-emi")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'LOAN_OFFICER', 'CUSTOMER')")
     @Operation(summary = "Pay monthly EMI installment for an active disbursed loan")
     public ResponseEntity<ApiResponse<LoanRepaymentDto>> repayEmi(
             @PathVariable String loanNumber,
@@ -62,6 +67,7 @@ public class LoanController {
     }
 
     @PostMapping("/{loanNumber}/foreclose")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'LOAN_OFFICER', 'CUSTOMER')")
     @Operation(summary = "Foreclose an active disbursed loan early with applicable foreclosure fee")
     public ResponseEntity<ApiResponse<LoanRepaymentDto>> forecloseLoan(
             @PathVariable String loanNumber) {
@@ -70,14 +76,17 @@ public class LoanController {
     }
 
     @GetMapping("/{loanNumber}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'LOAN_OFFICER', 'CUSTOMER')")
     @Operation(summary = "Get loan details, foreclosure preview, and repayment history")
     public ResponseEntity<ApiResponse<LoanDetailResponse>> getLoanDetails(
             @PathVariable String loanNumber) {
         LoanDetailResponse response = loanService.getLoanDetails(loanNumber);
+        SecurityContextHelper.assertOwnerOrStaff(response.customerId());
         return ResponseEntity.ok(ApiResponse.ok(response, "Loan details retrieved successfully"));
     }
 
     @GetMapping("/account/{accountNumber}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BANK_TELLER', 'LOAN_OFFICER', 'CUSTOMER')")
     @Operation(summary = "List paginated loans linked to a bank account")
     public ResponseEntity<ApiResponse<PageResponse<LoanSummaryResponse>>> getLoansByAccount(
             @PathVariable String accountNumber,

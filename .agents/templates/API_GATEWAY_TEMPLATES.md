@@ -232,9 +232,15 @@ public class CorrelationIdGatewayFilter implements GlobalFilter, Ordered {
         Span currentSpan = tracer.currentSpan();
         String traceId = currentSpan != null ? currentSpan.context().traceId() : "";
 
-        ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
-                .header(CORRELATION_HEADER, correlationId)
-                .build();
+        ServerHttpRequest mutatedRequest = new org.springframework.http.server.reactive.ServerHttpRequestDecorator(exchange.getRequest()) {
+            @Override
+            public org.springframework.http.HttpHeaders getHeaders() {
+                org.springframework.http.HttpHeaders copy = new org.springframework.http.HttpHeaders();
+                copy.putAll(super.getHeaders());
+                copy.set(CORRELATION_HEADER, correlationId);
+                return copy;
+            }
+        };
 
         exchange.getResponse().getHeaders().set(CORRELATION_HEADER, correlationId);
         if (StringUtils.hasText(traceId)) {

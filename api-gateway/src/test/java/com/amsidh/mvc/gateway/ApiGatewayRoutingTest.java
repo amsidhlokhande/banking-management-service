@@ -1,5 +1,13 @@
 package com.amsidh.mvc.gateway;
 
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -15,6 +23,14 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
+import java.time.Instant;
+import java.util.Date;
+import java.util.List;
+import java.util.UUID;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
@@ -23,15 +39,31 @@ class ApiGatewayRoutingTest {
 
     private static HttpServer mockServer;
     private static int mockPort;
+    private static RSAKey rsaJwk;
 
     @DynamicPropertySource
-    static void registerDownstreamRoutes(DynamicPropertyRegistry registry) throws IOException {
+    static void registerDownstreamRoutes(DynamicPropertyRegistry registry) throws Exception {
+        KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
+        kpg.initialize(2048);
+        KeyPair kp = kpg.generateKeyPair();
+        rsaJwk = new RSAKey.Builder((RSAPublicKey) kp.getPublic())
+                .privateKey((RSAPrivateKey) kp.getPrivate())
+                .keyID("test-kid-1")
+                .build();
+
         mockServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         mockPort = mockServer.getAddress().getPort();
+
+        mockServer.createContext("/oauth2/jwks", exchange ->
+                writeJson(exchange, 200, new JWKSet(rsaJwk.toPublicJWK()).toString()));
+
+        mockServer.createContext("/oauth2/token", exchange ->
+                writeJson(exchange, 200, "{\"access_token\":\"stub-token\",\"token_type\":\"Bearer\"}"));
 
         mockServer.createContext("/api/v1/accounts", exchange -> {
             String path = exchange.getRequestURI().getPath();
             String corrId = exchange.getRequestHeaders().getFirst("X-Correlation-Id");
+            String auth = exchange.getRequestHeaders().getFirst("Authorization");
             if (path.endsWith("/validation-422")) {
                 writeJson(exchange, 422, "{\"status\":422,\"errorCode\":\"ERR_ACCOUNT_DORMANT\"}");
                 return;
@@ -40,7 +72,9 @@ class ApiGatewayRoutingTest {
                 writeJson(exchange, 503, "{\"status\":503,\"error\":\"DOWN\"}");
                 return;
             }
-            String body = String.format("{\"service\":\"account-service\",\"path\":\"%s\",\"correlationId\":\"%s\"}", path, corrId);
+            String body = String.format(
+                    "{\"service\":\"account-service\",\"path\":\"%s\",\"correlationId\":\"%s\",\"hasBearer\":%b}",
+                    path, corrId, auth != null && auth.startsWith("Bearer "));
             writeJson(exchange, 200, body);
         });
 
@@ -81,7 +115,9 @@ class ApiGatewayRoutingTest {
         String baseUrl = "http://127.0.0.1:" + mockPort;
         registry.add("ACCOUNT_SERVICE_URL", () -> baseUrl);
         registry.add("LOAN_SERVICE_URL", () -> baseUrl);
-        registry.add("CARD_SERVICE_URL", () -> "http://127.0.0.1:" + mockPort);
+        registry.add("CARD_SERVICE_URL", () -> baseUrl);
+        registry.add("KEY_MANAGER_SERVICE_URL", () -> baseUrl);
+        registry.add("KEY_MANAGER_JWKS_URI", () -> baseUrl + "/oauth2/jwks");
     }
 
     @AfterAll
@@ -100,13 +136,51 @@ class ApiGatewayRoutingTest {
         }
     }
 
+    private static String signJwt(String subject, List<String> roles) throws Exception {
+        Instant now = Instant.now();
+        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                .jwtID(UUID.randomUUID().toString())
+                .subject(subject)
+                .issuer("https://api.banking.com/banking")
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plusSeconds(300)))
+                .claim("roles", roles)
+                .claim("scope", List.of("banking.read", "banking.write"))
+                .build();
+        SignedJWT jwt = new SignedJWT(
+                new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(rsaJwk.getKeyID()).type(JOSEObjectType.JWT).build(),
+                claims);
+        jwt.sign(new RSASSASigner(rsaJwk));
+        return jwt.serialize();
+    }
+
     @Autowired
     private WebTestClient webTestClient;
 
     @Test
-    void shouldRouteAccountsContextPathStripPrefixAndPropagateCorrelationId() {
+    void shouldRejectUnauthenticatedBusinessRequestWith401AndPermitPublicOAuthEndpoints() {
         webTestClient.get()
                 .uri("/banking/api/v1/accounts/ACC-1001")
+                .exchange()
+                .expectStatus().isUnauthorized()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(401)
+                .jsonPath("$.errorCode").isEqualTo("ERR_UNAUTHORIZED");
+
+        webTestClient.post()
+                .uri("/banking/oauth2/token")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.access_token").isEqualTo("stub-token");
+    }
+
+    @Test
+    void shouldRouteAccountsContextPathWithBearerJwtAndPropagateCorrelationId() throws Exception {
+        String token = signJwt("teller1", List.of("ROLE_BANK_TELLER"));
+        webTestClient.get()
+                .uri("/banking/api/v1/accounts/ACC-1001")
+                .header("Authorization", "Bearer " + token)
                 .header("X-Correlation-Id", "corr-gw-test-123")
                 .exchange()
                 .expectStatus().isOk()
@@ -114,13 +188,16 @@ class ApiGatewayRoutingTest {
                 .expectBody()
                 .jsonPath("$.service").isEqualTo("account-service")
                 .jsonPath("$.path").isEqualTo("/api/v1/accounts/ACC-1001")
-                .jsonPath("$.correlationId").isEqualTo("corr-gw-test-123");
+                .jsonPath("$.correlationId").isEqualTo("corr-gw-test-123")
+                .jsonPath("$.hasBearer").isEqualTo(true);
     }
 
     @Test
-    void shouldRouteLoansAndCardsThroughUnifiedGatewayContext() {
+    void shouldRouteLoansAndCardsThroughUnifiedGatewayContext() throws Exception {
+        String token = signJwt("meera.customer", List.of("ROLE_CUSTOMER"));
         webTestClient.get()
                 .uri("/banking/api/v1/loans/account/ACC-1001")
+                .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isOk()
                 .expectHeader().exists("X-Correlation-Id")
@@ -130,6 +207,7 @@ class ApiGatewayRoutingTest {
 
         webTestClient.get()
                 .uri("/banking/api/v1/cards/account/ACC-1001")
+                .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
@@ -138,9 +216,11 @@ class ApiGatewayRoutingTest {
     }
 
     @Test
-    void shouldPassThroughDownstream4xxWithoutTriggeringCircuitBreakerFallback() {
+    void shouldPassThroughDownstream4xxWithoutTriggeringCircuitBreakerFallback() throws Exception {
+        String token = signJwt("meera.customer", List.of("ROLE_CUSTOMER"));
         webTestClient.get()
                 .uri("/banking/api/v1/accounts/validation-422")
+                .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isEqualTo(422)
                 .expectBody()
@@ -148,9 +228,11 @@ class ApiGatewayRoutingTest {
     }
 
     @Test
-    void shouldTriggerUniform8KeyFallbackOnDownstream503() {
+    void shouldTriggerUniform8KeyFallbackOnDownstream503() throws Exception {
+        String token = signJwt("meera.customer", List.of("ROLE_CUSTOMER"));
         webTestClient.get()
                 .uri("/banking/api/v1/accounts/boom-503")
+                .header("Authorization", "Bearer " + token)
                 .header("X-Correlation-Id", "corr-fb-503")
                 .exchange()
                 .expectStatus().isEqualTo(503)
@@ -177,11 +259,9 @@ class ApiGatewayRoutingTest {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody(String.class)
-                .value(html -> {
-                    org.junit.jupiter.api.Assertions.assertTrue(
-                            html.contains("\"url\":\"/banking/docs/account-service/v3/api-docs\""),
-                            "Expected rewritten Scalar spec URL in HTML: " + html);
-                });
+                .value(html -> org.junit.jupiter.api.Assertions.assertTrue(
+                        html.contains("\"url\":\"/banking/docs/account-service/v3/api-docs\""),
+                        "Expected rewritten Scalar spec URL in HTML: " + html));
 
         webTestClient.get()
                 .uri("/banking/docs/account-service/scalar/scalar.js")
