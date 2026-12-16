@@ -1,15 +1,15 @@
 ﻿{
-    "timestamp":  "2026-12-16T15:59:36Z",
+    "timestamp":  "2026-12-16T16:43:41Z",
     "baseUrl":  "https://api.banking.com/banking",
     "total":  42,
     "passed":  42,
     "failed":  0,
     "artifacts":  {
-                      "accountNumber":  "ACC968667034694",
-                      "customerId":  "CUST-96888AB7",
-                      "loanNumber":  "LN-235C02415B81",
-                      "cardId":  125,
-                      "registeredUser":  "e2euser6943"
+                      "accountNumber":  "ACC382626823542",
+                      "customerId":  "CUST-8D53132D",
+                      "loanNumber":  "LN-4E03A7223A8D",
+                      "cardId":  126,
+                      "registeredUser":  "e2euser9896"
                   },
     "checks":  [
                    {
@@ -168,7 +168,7 @@
                    {
                        "id":  "18-CUST-KYC-FORBID",
                        "method":  "PUT",
-                       "path":  "/api/v1/accounts/ACC968667034694/kyc",
+                       "path":  "/api/v1/accounts/ACC382626823542/kyc",
                        "expected":  403,
                        "actual":  403,
                        "passed":  true,
@@ -177,7 +177,7 @@
                    {
                        "id":  "19-TELLER-KYC-OK",
                        "method":  "PUT",
-                       "path":  "/api/v1/accounts/ACC968667034694/kyc",
+                       "path":  "/api/v1/accounts/ACC382626823542/kyc",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,
@@ -186,7 +186,7 @@
                    {
                        "id":  "20-OTHER-READ-ACCT-403",
                        "method":  "GET",
-                       "path":  "/api/v1/accounts/ACC968667034694",
+                       "path":  "/api/v1/accounts/ACC382626823542",
                        "expected":  403,
                        "actual":  403,
                        "passed":  true,
@@ -195,7 +195,7 @@
                    {
                        "id":  "21-OWNER-READ-ACCT-200",
                        "method":  "GET",
-                       "path":  "/api/v1/accounts/ACC968667034694",
+                       "path":  "/api/v1/accounts/ACC382626823542",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,
@@ -213,7 +213,7 @@
                    {
                        "id":  "23-OTHER-TXN-403",
                        "method":  "POST",
-                       "path":  "/api/v1/accounts/ACC968667034694/transactions",
+                       "path":  "/api/v1/accounts/ACC382626823542/transactions",
                        "expected":  403,
                        "actual":  403,
                        "passed":  true,
@@ -222,7 +222,7 @@
                    {
                        "id":  "24-OWNER-TXN-201",
                        "method":  "POST",
-                       "path":  "/api/v1/accounts/ACC968667034694/transactions",
+                       "path":  "/api/v1/accounts/ACC382626823542/transactions",
                        "expected":  201,
                        "actual":  201,
                        "passed":  true,
@@ -249,7 +249,7 @@
                    {
                        "id":  "27-CUST-DISBURSE-403",
                        "method":  "POST",
-                       "path":  "/api/v1/loans/LN-235C02415B81/disburse",
+                       "path":  "/api/v1/loans/LN-4E03A7223A8D/disburse",
                        "expected":  403,
                        "actual":  403,
                        "passed":  true,
@@ -258,7 +258,7 @@
                    {
                        "id":  "28-TELLER-DISBURSE-200",
                        "method":  "POST",
-                       "path":  "/api/v1/loans/LN-235C02415B81/disburse",
+                       "path":  "/api/v1/loans/LN-4E03A7223A8D/disburse",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,
@@ -267,7 +267,7 @@
                    {
                        "id":  "29-OWNER-EMI-200",
                        "method":  "POST",
-                       "path":  "/api/v1/loans/LN-235C02415B81/repay-emi",
+                       "path":  "/api/v1/loans/LN-4E03A7223A8D/repay-emi",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,
@@ -276,7 +276,7 @@
                    {
                        "id":  "30-OTHER-LOAN-GET-403",
                        "method":  "GET",
-                       "path":  "/api/v1/loans/LN-235C02415B81",
+                       "path":  "/api/v1/loans/LN-4E03A7223A8D",
                        "expected":  403,
                        "actual":  403,
                        "passed":  true,
@@ -285,7 +285,7 @@
                    {
                        "id":  "31-OWNER-LOAN-GET-200",
                        "method":  "GET",
-                       "path":  "/api/v1/loans/LN-235C02415B81",
+                       "path":  "/api/v1/loans/LN-4E03A7223A8D",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,
@@ -294,7 +294,7 @@
                    {
                        "id":  "32-OWNER-LOAN-FORECLOSE",
                        "method":  "POST",
-                       "path":  "/api/v1/loans/LN-235C02415B81/foreclose",
+                       "path":  "/api/v1/loans/LN-4E03A7223A8D/foreclose",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,
@@ -321,7 +321,7 @@
                    {
                        "id":  "35-OTHER-CARD-ACTIVATE-403",
                        "method":  "POST",
-                       "path":  "/api/v1/cards/125/activate",
+                       "path":  "/api/v1/cards/126/activate",
                        "expected":  403,
                        "actual":  403,
                        "passed":  true,
@@ -330,7 +330,7 @@
                    {
                        "id":  "36-OWNER-CARD-ACTIVATE-200",
                        "method":  "POST",
-                       "path":  "/api/v1/cards/125/activate",
+                       "path":  "/api/v1/cards/126/activate",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,
@@ -339,7 +339,7 @@
                    {
                        "id":  "37-CUST-CARD-LIMITS-403",
                        "method":  "PATCH",
-                       "path":  "/api/v1/cards/125/limits",
+                       "path":  "/api/v1/cards/126/limits",
                        "expected":  403,
                        "actual":  403,
                        "passed":  true,
@@ -348,7 +348,7 @@
                    {
                        "id":  "38-TELLER-CARD-LIMITS-200",
                        "method":  "PATCH",
-                       "path":  "/api/v1/cards/125/limits",
+                       "path":  "/api/v1/cards/126/limits",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,
@@ -357,7 +357,7 @@
                    {
                        "id":  "39-OWNER-CARD-AUTH-200",
                        "method":  "POST",
-                       "path":  "/api/v1/cards/125/authorize",
+                       "path":  "/api/v1/cards/126/authorize",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,
@@ -366,7 +366,7 @@
                    {
                        "id":  "40-OTHER-CARD-GET-403",
                        "method":  "GET",
-                       "path":  "/api/v1/cards/125",
+                       "path":  "/api/v1/cards/126",
                        "expected":  403,
                        "actual":  403,
                        "passed":  true,
@@ -375,7 +375,7 @@
                    {
                        "id":  "41-OWNER-CARD-GET-200",
                        "method":  "GET",
-                       "path":  "/api/v1/cards/125",
+                       "path":  "/api/v1/cards/126",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,
@@ -384,7 +384,7 @@
                    {
                        "id":  "42-OWNER-CARD-FREEZE-200",
                        "method":  "PATCH",
-                       "path":  "/api/v1/cards/125/status",
+                       "path":  "/api/v1/cards/126/status",
                        "expected":  200,
                        "actual":  200,
                        "passed":  true,

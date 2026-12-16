@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -157,15 +158,33 @@ class ApiGatewayRoutingTest {
     @Autowired
     private WebTestClient webTestClient;
 
+    @LocalServerPort
+    private int localPort;
+
     @Test
     void shouldRejectUnauthenticatedBusinessRequestWith401AndPermitPublicOAuthEndpoints() {
-        webTestClient.get()
+        WebTestClient.bindToServer()
+                .baseUrl("http://127.0.0.1:" + localPort)
+                .build()
+                .get()
                 .uri("/banking/api/v1/accounts/ACC-1001")
+                .header("Origin", "http://localhost:5500")
                 .exchange()
                 .expectStatus().isUnauthorized()
+                .expectHeader().exists("Access-Control-Allow-Origin")
                 .expectBody()
                 .jsonPath("$.status").isEqualTo(401)
                 .jsonPath("$.errorCode").isEqualTo("ERR_UNAUTHORIZED");
+
+        webTestClient.get()
+                .uri("/banking/portal/ARCHITECTURE_PORTAL.html")
+                .exchange()
+                .expectStatus().isOk();
+
+        webTestClient.get()
+                .uri("/banking/portal/API_STEP_BY_STEP_TESTING_GUIDE.html")
+                .exchange()
+                .expectStatus().isOk();
 
         webTestClient.post()
                 .uri("/banking/oauth2/token")

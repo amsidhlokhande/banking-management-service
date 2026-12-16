@@ -150,9 +150,13 @@
     .pill.put { background: rgba(245,158,11,0.14); color: #fbbf24; border-color: rgba(245,158,11,0.4); }
     .pill.patch { background: rgba(244,63,94,0.14); color: #fb7185; border-color: rgba(244,63,94,0.4); }
     .pill.event { background: rgba(168,85,247,0.14); color: #c084fc; border-color: rgba(168,85,247,0.4); }
+    .pill.pass { background: rgba(34,197,94,0.2); color: #4ade80; border-color: #22c55e; }
+    .pill.fail { background: rgba(244,63,94,0.2); color: #fb7185; border-color: #f43f5e; }
+    .pill.wait { background: rgba(245,158,11,0.18); color: #fbbf24; border-color: #f59e0b; }
     .pill.svc-account { background: rgba(13,148,136,0.18); color: #2dd4bf; border-color: rgba(45,212,191,0.45); }
     .pill.svc-loan { background: rgba(37,99,235,0.18); color: #60a5fa; border-color: rgba(96,165,250,0.45); }
     .pill.svc-card { background: rgba(147,51,234,0.18); color: #c084fc; border-color: rgba(192,132,252,0.45); }
+    .pill.svc-sec { background: rgba(244,63,94,0.16); color: #fda4af; border-color: rgba(244,63,94,0.45); }
 
     /* SVG Stage & Movie Controls */
     .stage-box {
@@ -212,6 +216,8 @@
       <div id="searchResults" class="search-results"></div>
     </div>
     <div class="top-actions">
+      <a class="btn primary" href="#auto-tester">🧪 Auto Test Suite</a>
+      <a class="btn" href="API_STEP_BY_STEP_TESTING_GUIDE.html">🪜 Step-by-Step Guide</a>
       <button class="btn" id="themeToggle" title="Toggle Dark/Light">🌗 Theme</button>
     </div>
   </header>
@@ -223,136 +229,148 @@
 
   <script>
     window.SERVICE_DATA = {
-      title: "Banking Management System — Unified Service Mesh",
-      stackBadge: "Java 21 • Spring Boot 3.3.5 • MySQL 8 • Kafka • K8s",
-      tagline: "Complete interactive business & technical blueprint uniting Account Management (Savings/Current), Loan Origination & Servicing (Personal/Home/Car), and Card Management (Debit/Credit) over REST + Kafka + OpenTelemetry.",
+      title: "Banking Management System — Unified Service Mesh & OAuth 2.0 Security",
+      stackBadge: "Java 21 • Spring Boot 3.3.5 • OAuth 2.0 JWKS • Gateway TLS • MySQL 8 • Kafka • K8s",
+      tagline: "Complete interactive business, security & technical blueprint uniting Declarative Spring Cloud API Gateway (https://api.banking.com), Key Manager OAuth 2.0 / RSA-2048 JWKS, Account Management, Loan Origination & Servicing, and Card Management with live automated end-to-end testing.",
       summaryCards: [
-        { label: "3 Independent Microservices", value: "Account • Loan • Card", sub: "7 Sub-Services, Zero Shared Java Code" },
-        { label: "Data & Event Backbone", value: "MySQL 8 + Apache Kafka", sub: "account_db, loan_db, card_db + *.events.v1 (Optional Redis Cache Tier)" },
-        { label: "Sync & Async Mesh", value: "RestClient + OTel + Kafka", sub: "W3C traceparent + X-Correlation-Id + PII-Masked JSON Logs" },
-        { label: "Live K8s Verification", value: "44 / 44 E2E Passed", sub: "3-Node Docker Desktop K8s Cluster (2 Replicas/Service + HPA)" }
+        { label: "5 Deployed Spring Boot Services", value: "Gateway • Auth • Account • Loan • Card", sub: "Zero Shared Java Code + Declarative YAML Gateway" },
+        { label: "OAuth 2.0 & Zero-Trust Mesh", value: "RSA-2048 JWKS + RBAC + Ownership", sub: "key-manager-service (:8084, auth_db) + Edge JWT & Downstream Guards" },
+        { label: "Data & Event Backbone", value: "MySQL 8 (4 DBs) + Apache Kafka", sub: "account_db, loan_db, card_db, auth_db + *.events.v1" },
+        { label: "Live K8s Verification", value: "42 / 42 Security E2E Passed", sub: "98 / 98 Unit+Integration Tests • HTTPS :443 LoadBalancer" }
       ],
       domainPillars: [
+        {
+          id: "pillar-gateway",
+          service: "api-gateway (:443 TLS -> :8443)",
+          pillClass: "svc-sec",
+          subServices: ["Spring Cloud Gateway WebFlux", "Edge OAuth 2.0 JWT Validation", "DocsProxyRewrite (OpenAPI + Scalar)", "Resilience4j CircuitBreakers & CORS"],
+          purpose: "Single HTTPS entry point (https://api.banking.com/banking) performing edge JWKS verification (401), correlation ID injection, and round-robin K8s load balancing.",
+          talksTo: "Verifies tokens using key-manager-service JWKS; routes /banking/oauth2/** to key-manager-service and /banking/api/v1/** + /banking/docs/** to Account, Loan, and Card services."
+        },
+        {
+          id: "pillar-auth",
+          service: "key-manager-service (:8084)",
+          pillClass: "svc-sec",
+          subServices: ["RSA-2048 Signing & Key Rotation", "Password, Rotating Refresh & S2S Grants", "User Registration & Revocation", "OIDC Discovery & JWKS"],
+          purpose: "Central OAuth 2.0 Authorization Server and RSA key custodian issuing short-lived JWT access tokens, rotating single-use refresh tokens with replay protection, and exposing public JWKS.",
+          talksTo: "Persists identities, clients, RSA keys, and refresh families in MySQL auth_db; serves public JWKS to api-gateway and all resource-server microservices."
+        },
         {
           id: "pillar-account",
           service: "account-service (:8081)",
           pillClass: "svc-account",
           subServices: ["SavingsAccountSubService (Min ₹1,000, 180d Dormancy)", "CurrentAccountSubService (₹50,000 Overdraft, 90d Dormancy)"],
-          purpose: "System of record for customer bank accounts, KYC verification, deposits/withdrawals, and dormancy governance.",
-          talksTo: "Publishes account.events.v1; consumes loan.events.v1 (credits disbursed loans, refreshes EMI activity) and card.events.v1 (debits Debit Card spends & refreshes activity)."
+          purpose: "System of record for customer bank accounts, staff-only KYC verification, customer-scoped ledger transactions, and dormancy governance.",
+          talksTo: "Enforces RBAC + customerId ownership; publishes account.events.v1; consumes loan.events.v1 and card.events.v1."
         },
         {
           id: "pillar-loan",
           service: "loan-service (:8082)",
           pillClass: "svc-loan",
           subServices: ["PersonalLoanSubService (11.50%, 6–60m)", "HomeLoanSubService (8.50%, 12–360m, Property Collateral)", "CarLoanSubService (9.25%, 12–84m, Vehicle Collateral)"],
-          purpose: "End-to-end loan application, BigDecimal EMI computation, disbursement, monthly EMI repayment, and early foreclosure.",
-          talksTo: "Calls account-service GET /validation synchronously via RestClient; publishes loan.events.v1; listens to account.events.v1 to flag ACCOUNT_DORMANT_ALERT."
+          purpose: "End-to-end loan application, BigDecimal EMI computation, staff-only disbursement, customer EMI repayment, and early foreclosure.",
+          talksTo: "Relays Bearer JWT to account-service GET /validation via RestClient; enforces loan customerId ownership; publishes loan.events.v1."
         },
         {
           id: "pillar-card",
           service: "card-service (:8083)",
           pillClass: "svc-card",
           subServices: ["DebitCardSubService (Daily Limit ₹50k–₹100k, Live Balance Check)", "CreditCardSubService (Credit Limit ₹200k–₹1M, Revolving Credit)"],
-          purpose: "Issues Visa/Mastercard/RuPay cards, sets SHA-256 hashed 4-digit PINs, manages freeze/block controls, limits, and spend authorizations.",
-          talksTo: "Calls account-service GET /validation synchronously via RestClient; publishes card.events.v1; listens to account.events.v1 to auto-freeze active DEBIT cards on DORMANT/FROZEN."
+          purpose: "Staff-only Visa/Mastercard/RuPay issuance & limit updates, owner-only PIN activation, freeze/block controls, and spend authorizations.",
+          talksTo: "Relays Bearer JWT to account-service GET /validation; enforces card customerId ownership; publishes card.events.v1."
         }
       ],
       architecture: {
-        flows: ["all", "onboarding", "loans", "cards", "async"],
-        viewBox: "0 0 1040 430",
+        flows: ["all", "security", "onboarding", "loans", "cards", "async"],
+        viewBox: "0 0 1080 460",
         nodes: [
           {
-            id: "channels", label: "Customer & Bank Channels", sub: "Branch • Mobile • ATM • POS", x: 24, y: 165, w: 175, h: 72, color: "#1e293b",
+            id: "channels", label: "Customer & Bank Channels", sub: "https://api.banking.com", x: 18, y: 175, w: 175, h: 74, color: "#1e293b",
             role: "Omnichannel Banking Touchpoints",
-            desc: "Represents customers visiting a bank branch, logging into web/mobile banking, withdrawing cash at an ATM, paying utility bills, or checking out on e-commerce websites.",
+            desc: "Customers, branch tellers, Postman collections, ATM switches, POS/e-commerce gateways hitting https://api.banking.com/banking with OAuth 2.0 Bearer JWTs.",
             responsibilities: [
-              "Initiates account opening, KYC updates, deposits/withdrawals, loan applications, and card payments.",
-              "Attaches X-Correlation-Id and W3C traceparent headers (or receives generated IDs at service edge).",
-              "Receives uniform ApiResponse or 8-key CommonErrorResponse contracts."
+              "Obtains JWT access_token + rotating refresh_token from /banking/oauth2/token.",
+              "Sends Authorization: Bearer <JWT> and X-Correlation-Id on every API request."
             ],
-            receivesFrom: "Bank customers, branch tellers, ATM switches, POS/e-commerce gateways",
-            deliversTo: "Kubernetes Service Mesh & optional Redis Edge Layer",
-            businessValue: "Single unified banking API experience across all physical and digital channels"
+            receivesFrom: "Users, Tellers, Postman, K6, HTML Workbench",
+            deliversTo: "api-gateway (:443 TLS)",
+            businessValue: "Single domain HTTPS experience across branch, mobile, ATM, and developer tools"
           },
           {
-            id: "gateway", label: "K8s Mesh & Edge", sub: "ClusterIP • MDC Filter • HPA", x: 245, y: 165, w: 160, h: 72, color: "#1d4ed8",
-            role: "Service Routing, Traceability & Autoscaling",
-            desc: "Kubernetes DNS routing (banking-platform), HorizontalPodAutoscalers (2–8 replicas), and TraceabilityMdcFilter inside every service.",
+            id: "gateway", label: "api-gateway (:443->:8443)", sub: "TLS • JWKS Auth • Route LB", x: 228, y: 175, w: 182, h: 74, color: "#1d4ed8",
+            role: "Edge Authentication, TLS & Declarative Routing",
+            desc: "Spring Cloud Gateway (WebFlux) terminating TLS 1.3/1.2 on LoadBalancer 172.18.0.8:443, validating JWTs against key-manager-service JWKS (returning 401 ERR_UNAUTHORIZED if missing/invalid), enforcing CORS, and load balancing pods.",
             responsibilities: [
-              "Routes traffic evenly across multi-node worker pods (desktop-worker & desktop-worker2).",
-              "Ensures every inbound HTTP hop has correlationId, traceId, spanId, and executionTimeMs.",
-              "Maintains zero downtime with /actuator/health/readiness & liveness probes."
+              "Rejects unauthenticated calls with standardized 8-key 401 JSON.",
+              "Permits /banking/oauth2/**, /.well-known/**, /banking/api/v1/auth/register, and /banking/docs/**.",
+              "Routes cleanly via StripPrefix=1 and DocsProxyRewrite for Scalar UI."
             ],
-            receivesFrom: "Banking channels and inter-service RestClient callers",
-            deliversTo: "account-service, loan-service, and card-service pods",
-            businessValue: "Resilient load balancing, auto-scaling, and 100% request traceability"
+            receivesFrom: "HTTPS clients on api.banking.com",
+            deliversTo: "key-manager-service, account-service, loan-service, card-service",
+            businessValue: "Centralized edge security, single domain, and resilient CircuitBreaker protection"
           },
           {
-            id: "redis", label: "Redis (Optional Tier)", sub: "Future Cache / Rate-Limit", x: 245, y: 34, w: 160, h: 60, color: "#991b1b",
-            role: "Optional Edge Cache & Idempotency Extension",
-            desc: "Architectural slot for Redis cache-aside reads, token-bucket rate limiting, and distributed idempotency keys. Note: Not deployed in the current MySQL+Kafka MVP to keep operations simple.",
+            id: "keymanager", label: "key-manager-service :8084", sub: "OAuth2 • JWKS • Rotation", x: 228, y: 32, w: 182, h: 72, color: "#be123c",
+            role: "OAuth 2.0 Authorization & Key Custodian",
+            desc: "Issues RS256 signed JWTs carrying sub, roles, scope, and customerId claims; manages rotating refresh tokens with reuse replay family revocation; supports dynamic RSA-2048 key rotation.",
             responsibilities: [
-              "Optional plug-in for sub-millisecond account eligibility cache and API rate limiting.",
-              "Can be enabled per-service via Spring Cache / Bucket4j without changing business API contracts."
+              "Supports password, refresh_token (single-use rotation), and client_credentials grants.",
+              "Exposes /oauth2/jwks + /.well-known/openid-configuration for stateless microservice verification."
             ],
-            receivesFrom: "Gateway / Service read paths (when enabled)",
-            deliversTo: "Cached read confirmations & rate-limit quota tokens",
-            businessValue: "Ready-to-enable horizontal read acceleration for high-RPS surges"
+            receivesFrom: "Login/Register/Refresh clients & Service JWKS fetches",
+            deliversTo: "MySQL auth_db & RS256 Bearer/Refresh tokens",
+            businessValue: "Full control over banking identity lifecycle, BCrypt hashes, and token revocation"
           },
           {
-            id: "account", label: "account-service :8081", sub: "Savings & Current Sub-Services", x: 470, y: 40, w: 195, h: 74, color: "#0f766e",
-            role: "Core Account, KYC & Dormancy Authority",
-            desc: "Manages Savings & Current accounts, full KYC verification, deposits/withdrawals, dormancy sweeps, and inter-service account eligibility checks.",
+            id: "account", label: "account-service :8081", sub: "RBAC • Ownership • Savings/Curr", x: 468, y: 42, w: 205, h: 74, color: "#0f766e",
+            role: "Core Account, KYC, RBAC & Ownership Authority",
+            desc: "Enforces OAuth 2.0 resource-server RBAC (Teller/KYC only for open/KYC/dormancy; customer ownership on read/list/transactions) and exposes /validation for Loan & Card.",
             responsibilities: [
               "Enforces Savings min balance (₹1,000) vs Current overdraft limit (₹50,000).",
-              "Exposes GET /validation for synchronous Loan & Card eligibility verification.",
-              "Applies Loan disbursements & Debit Card spends received via Kafka, refreshing lastActivityAt."
+              "Filters customer list APIs strictly to token's customerId."
             ],
-            receivesFrom: "Channels, Loan/Card RestClients, loan.events.v1, card.events.v1",
+            receivesFrom: "api-gateway, Loan/Card RestClients (with Bearer relay), loan.events.v1, card.events.v1",
             deliversTo: "MySQL account_db and account.events.v1",
-            businessValue: "Single source of truth for balances, KYC compliance, and dormancy protection"
+            businessValue: "Zero-trust account protection + single balance truth"
           },
           {
-            id: "loan", label: "loan-service :8082", sub: "Personal • Home • Car Loans", x: 470, y: 165, w: 195, h: 74, color: "#1e40af",
-            role: "Loan Origination & EMI Servicing Engine",
-            desc: "Handles Personal, Home, and Car loan applications, BigDecimal EMI schedules, disbursements, repayments, and foreclosures.",
+            id: "loan", label: "loan-service :8082", sub: "RBAC • Personal/Home/Car", x: 468, y: 175, w: 205, h: 74, color: "#1e40af",
+            role: "Loan Origination, RBAC & EMI Engine",
+            desc: "Validates customer ownership on apply/EMI/foreclose/read, restricts /disburse to Teller/Loan Officer/Admin, and relays Bearer tokens downstream.",
             responsibilities: [
-              "Synchronously validates customer account & KYC via account-service RestClient.",
-              "Applies product-specific rates, tenures, collateral checks, and foreclosure fees.",
-              "Flags active loans with ACCOUNT_DORMANT_ALERT when account.events.v1 reports DORMANT."
+              "Relays inbound Bearer JWT to account-service /validation.",
+              "Post-cache ownership validation prevents cross-customer leaks even on cached hits."
             ],
-            receivesFrom: "Branch/Online Loan UI, account-service /validation, account.events.v1",
+            receivesFrom: "api-gateway, account-service /validation, account.events.v1",
             deliversTo: "MySQL loan_db and loan.events.v1",
-            businessValue: "Automated loan underwriting with instant account credit on disbursement"
+            businessValue: "Automated underwriting with role-enforced disbursement governance"
           },
           {
-            id: "card", label: "card-service :8083", sub: "Debit & Credit Sub-Services", x: 470, y: 295, w: 195, h: 74, color: "#6b21a8",
-            role: "Card Lifecycle & Spend Authorization Engine",
-            desc: "Issues Debit & Credit cards, sets SHA-256 PINs, governs freeze/block controls, enforces daily/credit limits, and authorizes merchant spends.",
+            id: "card", label: "card-service :8083", sub: "RBAC • Debit/Credit Cards", x: 468, y: 312, w: 205, h: 74, color: "#6b21a8",
+            role: "Card Lifecycle & Ownership Guard",
+            desc: "Restricts card issuance & limit updates to staff roles; restricts PIN activation, spend authorization, freeze, and card inquiry to card owner or staff.",
             responsibilities: [
-              "Validates account & live balance via account-service RestClient.",
-              "Protects PIN/PAN via SHA-256 hashing and full/partial PII log masking.",
-              "Automatically freezes active DEBIT cards if linked account turns DORMANT or FROZEN."
+              "Relays Bearer JWT to account-service for Debit live balance verification.",
+              "Automatically freezes active DEBIT cards if linked account turns DORMANT."
             ],
-            receivesFrom: "ATM/POS/E-Commerce/Mobile App, account-service, account.events.v1",
+            receivesFrom: "api-gateway, account-service, account.events.v1",
             deliversTo: "MySQL card_db and card.events.v1",
-            businessValue: "Real-time fraud protection and seamless card spend settlement"
+            businessValue: "Zero-trust card controls with real-time fraud protection"
           },
           {
-            id: "mysql", label: "MySQL 8.0 Cluster", sub: "account_db • loan_db • card_db", x: 765, y: 50, w: 230, h: 76, color: "#3730a3",
+            id: "mysql", label: "MySQL 8.0 Cluster", sub: "account • loan • card • auth _db", x: 785, y: 42, w: 240, h: 76, color: "#3730a3",
             role: "Isolated Database-per-Service Persistence",
-            desc: "Three strictly isolated MySQL 8 schemas (`account_db`, `loan_db`, `card_db`) with dedicated users (`account_user`, `loan_user`, `card_user`) and JPA auditing.",
+            desc: "Four strictly isolated MySQL 8 schemas (account_db, loan_db, card_db, auth_db) with dedicated Flyway migrations and credentials.",
             responsibilities: [
-              "Persists accounts, KYC, transactions, loans, repayments, cards, and authorizations.",
-              "Maintains strict service isolation — zero cross-schema SQL joins."
+              "auth_db stores BCrypt auth_users, oauth_clients, signing_keys, and refresh_tokens.",
+              "Business DBs remain completely isolated per microservice."
             ],
-            receivesFrom: "Spring Data JPA repositories of each independent service",
-            deliversTo: "ACID-committed banking records",
-            businessValue: "Independent schema evolution and zero cross-service DB coupling"
+            receivesFrom: "Key Manager + Account + Loan + Card JPA Repositories",
+            deliversTo: "ACID-committed banking & identity records",
+            businessValue: "Strict DB isolation across security and business domains"
           },
           {
-            id: "kafka", label: "Apache Kafka 3.8.0", sub: "account • loan • card .events.v1", x: 765, y: 175, w: 230, h: 76, color: "#7e22ce",
+            id: "kafka", label: "Apache Kafka 3.8.0", sub: "account • loan • card .events.v1", x: 785, y: 175, w: 240, h: 76, color: "#7e22ce",
             role: "Decoupled JSON Event Streaming Backbone",
             desc: "Single-broker KRaft Kafka cluster streaming type-headerless JSON domain events with W3C traceparent and X-Correlation-Id propagation.",
             responsibilities: [
@@ -365,26 +383,28 @@
             businessValue: "Loose coupling, automatic dormancy protection, and ledger sync"
           },
           {
-            id: "otel", label: "Micrometer + OTel & Logs", sub: "JSON Logs • PII Mask • Scalar", x: 765, y: 300, w: 230, h: 72, color: "#0369a1",
+            id: "otel", label: "Micrometer + OTel & Logs", sub: "JSON Logs • PII Mask • Scalar", x: 785, y: 312, w: 240, h: 74, color: "#0369a1",
             role: "End-to-End Observability & Compliance",
-            desc: "Propagates OpenTelemetry traceId/spanId and X-Correlation-Id across HTTP, CompletableFuture, virtual threads, and Kafka; masks sensitive PII in JSON logs.",
+            desc: "Propagates OpenTelemetry traceId/spanId and X-Correlation-Id across Gateway, HTTP, Async Executors, and Kafka; masks sensitive PIN/secret/JWT/PAN PII in JSON logs.",
             responsibilities: [
-              "Exposes /actuator/prometheus, /actuator/health/*, /v3/api-docs, and /scalar UI.",
-              "Masks PIN/secret/token completely and PAN/Aadhaar/email/phone/account partially."
+              "Unified Scalar & OpenAPI specs proxied cleanly via /banking/docs/<service>/scalar.",
+              "Structured JSON stdout logs ready for Prometheus/OTLP collectors."
             ],
-            receivesFrom: "All 3 services (Sync HTTP, Async Executor, Kafka)",
+            receivesFrom: "All 5 Spring Boot applications",
             deliversTo: "Structured JSON stdout logs, Prometheus scrapes, and OTLP spans",
-            businessValue: "Audit-ready banking traceability with zero leaked customer secrets"
+            businessValue: "Audit-ready banking traceability with zero leaked secrets"
           }
         ],
         edges: [
-          { from: "channels", to: "gateway", label: "HTTPS + Correlation ID", flow: "onboarding", color: "#38bdf8" },
-          { from: "gateway", to: "redis", label: "Optional Cache / RL", flow: "onboarding", color: "#f43f5e" },
-          { from: "gateway", to: "account", label: "Account & KYC APIs", flow: "onboarding", color: "#2dd4bf" },
-          { from: "gateway", to: "loan", label: "Loan Origination APIs", flow: "loans", color: "#60a5fa" },
-          { from: "gateway", to: "card", label: "ATM / POS / E-Com APIs", flow: "cards", color: "#c084fc" },
-          { from: "loan", to: "account", label: "RestClient: /validation", flow: "loans", color: "#38bdf8" },
-          { from: "card", to: "account", label: "RestClient: /validation", flow: "cards", color: "#f59e0b" },
+          { from: "channels", to: "gateway", label: "HTTPS + Bearer JWT", flow: "security", color: "#38bdf8" },
+          { from: "gateway", to: "keymanager", label: "/oauth2/token + /jwks", flow: "security", color: "#fb7185" },
+          { from: "keymanager", to: "mysql", label: "auth_db (Keys/Tokens)", flow: "security", color: "#f43f5e" },
+          { from: "account", to: "keymanager", label: "Fetch Public JWKS", flow: "security", color: "#f59e0b" },
+          { from: "gateway", to: "account", label: "Verified JWT + RBAC", flow: "onboarding", color: "#2dd4bf" },
+          { from: "gateway", to: "loan", label: "Verified JWT + RBAC", flow: "loans", color: "#60a5fa" },
+          { from: "gateway", to: "card", label: "Verified JWT + RBAC", flow: "cards", color: "#c084fc" },
+          { from: "loan", to: "account", label: "Bearer Relay: /validation", flow: "loans", color: "#38bdf8" },
+          { from: "card", to: "account", label: "Bearer Relay: /validation", flow: "cards", color: "#f59e0b" },
           { from: "account", to: "mysql", label: "account_db", flow: "onboarding", color: "#818cf8" },
           { from: "loan", to: "mysql", label: "loan_db", flow: "loans", color: "#818cf8" },
           { from: "card", to: "mysql", label: "card_db", flow: "cards", color: "#818cf8" },
@@ -466,6 +486,20 @@
             { from: 2, to: 3, kind: "EVT", label: "Auto-Freeze Linked Active DEBIT Cards", file: "AccountEventConsumer.java (card)", story: "card-service consumes event with SAME traceId & automatically sets active DEBIT card (ID 3) to FROZEN.", payload: "Auto-froze 1 active DEBIT card(s) -> status=FROZEN" },
             { from: 2, to: 4, kind: "EVT", label: "Flag Active Loans ACCOUNT_DORMANT_ALERT", file: "AccountEventConsumer.java (loan)", story: "loan-service consumes event with SAME traceId & sets accountWatchStatus=ACCOUNT_DORMANT_ALERT on LN-2242AD55F3B7.", payload: "Flagged 1 loan(s) -> accountWatchStatus=ACCOUNT_DORMANT_ALERT" },
             { from: 0, to: 4, kind: "REQ", label: "New Loan Attempt on DORMANT Account -> 422", file: "AccountServiceClient.java", story: "Any new loan or card application on the dormant account is immediately rejected with 422 ERR_ACCOUNT_INELIGIBLE.", payload: "{ \"status\": 422, \"errorCode\": \"ERR_ACCOUNT_INELIGIBLE\" }" }
+          ]
+        },
+        {
+          id: "oauth2-security-rbac",
+          name: "6. OAuth 2.0 Auth, JWKS Edge & Zero-Trust Ownership",
+          participants: ["User / Postman", "key-manager-service", "api-gateway (:443)", "Business Services", "MySQL (auth_db)"],
+          steps: [
+            { from: 0, to: 1, kind: "REQ", label: "POST /banking/oauth2/token (password)", file: "OAuth2TokenController.java", story: "Teller or Customer authenticates with BCrypt credentials; key-manager-service verifies user + OAuth client in auth_db.", payload: "{\n  \"grant_type\": \"password\",\n  \"client_id\": \"banking-portal-client\",\n  \"username\": \"teller1 | meera.customer\"\n}" },
+            { from: 1, to: 4, kind: "REQ", label: "Verify BCrypt + Load Active RSA-2048 Key", file: "RsaKeyManagerService.java", story: "Loads active RSA private key & persists single-use hashed refresh token in auth_db.", payload: "INSERT refresh_tokens (token_hash, family_id, expires_at)" },
+            { from: 1, to: 0, kind: "RES", label: "200 OK — Signed RS256 Access + Refresh JWTs", file: "TokenIssuanceService.java", story: "Returns access_token (roles + customerId claims) and rotating refresh_token.", payload: "{ \"token_type\": \"Bearer\", \"expires_in\": 900, \"roles\": [\"ROLE_CUSTOMER\"] }" },
+            { from: 0, to: 2, kind: "REQ", label: "GET /banking/api/v1/accounts (No Token -> 401)", file: "SecurityConfig.java (gw)", story: "Unauthenticated or invalid JWT requests are stopped at api-gateway with 8-key JSON 401 ERR_UNAUTHORIZED.", payload: "{ \"status\": 401, \"errorCode\": \"ERR_UNAUTHORIZED\" }" },
+            { from: 0, to: 2, kind: "REQ", label: "POST /loans/apply (Authorization: Bearer <JWT>)", file: "SecurityConfig.java (gw)", story: "api-gateway validates RS256 signature locally via cached /oauth2/jwks public key and forwards JWT downstream.", payload: "Signature verified via kid -> Route to loan-service" },
+            { from: 2, to: 3, kind: "REQ", label: "Downstream RBAC + Customer Ownership Guard", file: "SecurityContextHelper.java", story: "Microservice checks @PreAuthorize roles, validates request.customerId == jwt.customerId (403 on intruder), and relays Bearer JWT to /validation.", payload: "Intruder CUST-ROHIT-002 accessing CUST-021E9D3B -> HTTP 403 ERR_FORBIDDEN" },
+            { from: 0, to: 1, kind: "REQ", label: "POST /oauth2/token (refresh_token Rotation)", file: "TokenIssuanceService.java", story: "Single-use refresh tokens rotate on use; any replay of a consumed refresh token immediately revokes the entire token family (401).", payload: "{ \"grant_type\": \"refresh_token\", \"refresh_token\": \"...\" }" }
           ]
         }
       ],
@@ -596,7 +630,15 @@
         { stage: "5. Kafka Event Mesh", title: "Decoupled JSON Sync", file: "account / loan / card .events.v1", before: "Domain State Transition", after: "Cross-Service Balance, Card Freeze & Loan Alert" }
       ],
       endpoints: [
-        { method: "POST", path: "/api/v1/accounts", summary: "[account-service :8081] Open SAVINGS or CURRENT account with full KYC", file: "AccountController.java", curl: "curl -X POST http://localhost:8081/api/v1/accounts -H 'Content-Type: application/json' -d '{\"accountType\":\"SAVINGS\",\"fullName\":\"Aarav Sharma\",\"email\":\"aarav@example.com\",\"phone\":\"+919876543210\",\"dateOfBirth\":\"1994-05-12\",\"panNumber\":\"ABCPV1234F\",\"aadhaarNumber\":\"912345678901\",\"address\":\"Bengaluru\",\"initialDeposit\":25000.00}'", response: "{ \"status\": 201, \"data\": { \"accountNumber\": \"ACC...\", \"status\": \"ACTIVE\" } }" },
+        { method: "POST", path: "/oauth2/token", summary: "[key-manager-service :8084] Issue JWT access & rotating refresh tokens (password, refresh_token, client_credentials)", file: "OAuth2TokenController.java", curl: "curl.exe -k -X POST https://api.banking.com/banking/oauth2/token -H \"Content-Type: application/json\" -d \"{\\\"grant_type\\\":\\\"password\\\",\\\"client_id\\\":\\\"banking-portal-client\\\",\\\"client_secret\\\":\\\"banking-portal-secret\\\",\\\"username\\\":\\\"teller1\\\",\\\"password\\\":\\\"BankTeller@123\\\"}\"", response: "{ \"access_token\": \"eyJ...\", \"refresh_token\": \"...\", \"token_type\": \"Bearer\", \"expires_in\": 900 }" },
+        { method: "POST", path: "/api/v1/auth/register", summary: "[key-manager-service :8084] Register new customer user bound to customerId", file: "OAuth2TokenController.java", curl: "curl.exe -k -X POST https://api.banking.com/banking/api/v1/auth/register -H \"Content-Type: application/json\" -d \"{\\\"username\\\":\\\"alice.customer\\\",\\\"password\\\":\\\"Customer@123\\\",\\\"fullName\\\":\\\"Alice\\\",\\\"email\\\":\\\"alice@example.com\\\",\\\"customerId\\\":\\\"CUST-01\\\"}\"", response: "{ \"username\": \"alice.customer\", \"roles\": [\"ROLE_CUSTOMER\"] }" },
+        { method: "GET", path: "/api/v1/auth/userinfo", summary: "[key-manager-service :8084] Inspect authenticated JWT subject, roles, scopes & customerId", file: "OAuth2TokenController.java", curl: "curl.exe -k -H \"Authorization: Bearer <TOKEN>\" https://api.banking.com/banking/api/v1/auth/userinfo", response: "{ \"username\": \"teller1\", \"roles\": [\"ROLE_BANK_TELLER\", \"ROLE_KYC_OFFICER\"] }" },
+        { method: "GET", path: "/oauth2/jwks", summary: "[key-manager-service :8084] Public RSA-2048 JWK Set for gateway & resource servers", file: "JwksDiscoveryController.java", curl: "curl.exe -k https://api.banking.com/banking/oauth2/jwks", response: "{ \"keys\": [{ \"kty\": \"RSA\", \"alg\": \"RS256\", \"kid\": \"...\" }] }" },
+        { method: "GET", path: "/.well-known/openid-configuration", summary: "[key-manager-service :8084] Standard OpenID Connect Discovery metadata", file: "JwksDiscoveryController.java", curl: "curl.exe -k https://api.banking.com/banking/.well-known/openid-configuration", response: "{ \"issuer\": \"https://api.banking.com/banking\", \"jwks_uri\": \"...\" }" },
+        { method: "POST", path: "/api/v1/keys/rotate", summary: "[key-manager-service :8084] Admin-only RSA signing key rotation (retains VERIFY_ONLY keys)", file: "JwksDiscoveryController.java", curl: "curl.exe -k -X POST -H \"Authorization: Bearer <ADMIN_JWT>\" https://api.banking.com/banking/api/v1/keys/rotate", response: "{ \"newActiveKeyId\": \"...\", \"activeVerificationKeyCount\": 2 }" },
+        { method: "POST", path: "/oauth2/revoke", summary: "[key-manager-service :8084] Revoke an active refresh token family", file: "OAuth2TokenController.java", curl: "curl.exe -k -X POST https://api.banking.com/banking/oauth2/revoke -H \"Content-Type: application/json\" -d \"{\\\"client_id\\\":\\\"banking-portal-client\\\",\\\"client_secret\\\":\\\"banking-portal-secret\\\",\\\"token\\\":\\\"<REFRESH_TOKEN>\\\"}\"", response: "{ \"status\": \"revoked\" }" },
+
+        { method: "POST", path: "/api/v1/accounts", summary: "[account-service :8081] Open SAVINGS or CURRENT account with full KYC (Teller/KYC/Admin)", file: "AccountController.java", curl: "curl -X POST http://localhost:8081/api/v1/accounts -H 'Content-Type: application/json' -d '{\"accountType\":\"SAVINGS\",\"fullName\":\"Aarav Sharma\",\"email\":\"aarav@example.com\",\"phone\":\"+919876543210\",\"dateOfBirth\":\"1994-05-12\",\"panNumber\":\"ABCPV1234F\",\"aadhaarNumber\":\"912345678901\",\"address\":\"Bengaluru\",\"initialDeposit\":25000.00}'", response: "{ \"status\": 201, \"data\": { \"accountNumber\": \"ACC...\", \"status\": \"ACTIVE\" } }" },
         { method: "PUT", path: "/api/v1/accounts/{accountNumber}/kyc", summary: "[account-service :8081] Update & verify customer KYC details", file: "AccountController.java", curl: "curl -X PUT http://localhost:8081/api/v1/accounts/ACC376560979601/kyc -H 'Content-Type: application/json' -d '{\"email\":\"aarav@example.com\",\"phone\":\"+919876543210\",\"address\":\"Indiranagar\",\"kycStatus\":\"VERIFIED\"}'", response: "{ \"status\": 200, \"data\": { \"kycStatus\": \"VERIFIED\" } }" },
         { method: "POST", path: "/api/v1/accounts/{accountNumber}/transactions", summary: "[account-service :8081] Deposit (CREDIT) or Withdraw (DEBIT) with Savings/Current rules", file: "AccountController.java", curl: "curl -X POST http://localhost:8081/api/v1/accounts/ACC376560979601/transactions -H 'Content-Type: application/json' -d '{\"txnType\":\"DEBIT\",\"amount\":5000.00,\"channel\":\"API\",\"description\":\"ATM withdrawal\"}'", response: "{ \"status\": 201, \"data\": { \"balanceAfter\": 35000.00 } }" },
         { method: "PATCH", path: "/api/v1/accounts/{accountNumber}/dormancy", summary: "[account-service :8081] Mark DORMANT/INACTIVE or reactivate to ACTIVE (emits Kafka)", file: "AccountController.java", curl: "curl -X PATCH http://localhost:8081/api/v1/accounts/ACC376560979601/dormancy -H 'Content-Type: application/json' -d '{\"targetStatus\":\"DORMANT\",\"reason\":\"Inactivity\"}'", response: "{ \"status\": 200, \"data\": { \"status\": \"DORMANT\" } }" },
@@ -632,9 +674,13 @@
         { name: "loan_db.loan_application", purpose: "Personal/Home/Car loans, EMI amount, outstanding principal, collateral, and dormant alert flag", columns: ["id (PK)", "loan_number (UK)", "account_number", "loan_type", "status", "principal_amount", "emi_amount", "outstanding_principal", "remaining_emis", "account_watch_status"] },
         { name: "loan_db.loan_repayment", purpose: "EMI and foreclosure repayment installments with principal/interest split", columns: ["id (PK)", "repayment_ref (UK)", "loan_number", "installment_number", "amount_paid", "principal_component", "interest_component", "repayment_type"] },
         { name: "card_db.bank_cards", purpose: "Masked card numbers, SHA-256 card/PIN hashes, daily/credit limits, and card lifecycle status", columns: ["id (PK)", "card_number_masked", "card_last4", "card_hash (UK)", "account_number", "card_type", "card_network", "status", "daily_limit", "credit_limit", "available_credit"] },
-        { name: "card_db.card_transactions", purpose: "Authorized/declined card spend records linked to Debit & Credit cards", columns: ["id (PK)", "txn_ref (UK)", "card_id (FK)", "account_number", "card_type", "merchant_name", "amount", "status", "authorized_at"] }
+        { name: "card_db.card_transactions", purpose: "Authorized/declined card spend records linked to Debit & Credit cards", columns: ["id (PK)", "txn_ref (UK)", "card_id (FK)", "account_number", "card_type", "merchant_name", "amount", "status", "authorized_at"] },
+        { name: "auth_db.auth_users & oauth_clients", purpose: "BCrypt identity store with roles, customerId bindings, and registered OAuth 2.0 confidential clients", columns: ["id (PK)", "username (UK)", "password_hash", "roles", "customer_id", "client_id (UK)", "grant_types", "scopes"] },
+        { name: "auth_db.signing_keys & refresh_tokens", purpose: "RSA-2048 signing keypairs (ACTIVE / VERIFY_ONLY rotation) and SHA-256 hashed rotating refresh token families", columns: ["key_id (UK)", "public_key_pem", "private_key_pkcs8", "status", "token_hash (UK)", "family_id", "revoked", "expires_at"] }
       ],
       errors: [
+        { code: "ERR_UNAUTHORIZED", status: 401, en: "Missing, expired, invalid Bearer JWT, or reused/revoked refresh token", hint: "Authenticate via POST /banking/oauth2/token to obtain a fresh Bearer token" },
+        { code: "ERR_FORBIDDEN", status: 403, en: "Insufficient role (RBAC) or cross-customer resource ownership violation", hint: "Use staff role for privileged ops or customer token matching owning customerId" },
         { code: "ERR_ACCOUNT_NOT_FOUND / ERR_LOAN_NOT_FOUND / ERR_CARD_NOT_FOUND", status: 404, en: "Requested bank account, loan, or card identifier does not exist", hint: "Verify identifier and retry" },
         { code: "ERR_DUPLICATE_ACCOUNT_KYC", status: 409, en: "Customer PAN or email is already registered", hint: "Use existing customer account or distinct PAN/email" },
         { code: "ERR_ACCOUNT_DORMANT_OR_INACTIVE / ERR_ACCOUNT_INELIGIBLE", status: 422, en: "Account is DORMANT/FROZEN or KYC is not VERIFIED", hint: "Verify KYC and ensure account is ACTIVE" },
@@ -643,19 +689,20 @@
         { code: "ERR_ACCOUNT_SERVICE_UNAVAILABLE", status: 503, en: "Downstream account-service unreachable or timed out", hint: "Verify account-service readiness and retry" }
       ],
       configs: [
-        { key: "mvn clean test (per service)", defaultVal: "86 / 86 unit & integration tests PASS", desc: "27 account-service + 29 loan-service + 30 card-service" },
-        { key: "Jib Docker Hub Push", defaultVal: "mvn -DskipTests clean package -Pdocker-push", desc: "Reads DOCKER_USERNAME, DOCKER_PASSWORD, JIB_SKIP from env" },
-        { key: "Kubernetes Infra Deploy", defaultVal: "kubectl apply -f k8s-infra/", desc: "Deploys MySQL 8 (3 isolated DBs) + Apache Kafka 3.8.0 in banking-platform" },
-        { key: "Kubernetes Services Deploy", defaultVal: "kubectl apply -f <service>/k8s/", desc: "Deploys 2 replicas + HPA + probes for account, loan & card services" },
-        { key: "E2E K8s Verification Script", defaultVal: ".\\scripts\\e2e-k8s-verify.ps1", desc: "Executes 44 live E2E tests across REST + Kafka + MySQL & captures evidence" },
-        { key: "Scalar OpenAPI UIs", defaultVal: "http://localhost:8081|8082|8083/scalar", desc: "Interactive API explorer per microservice" }
+        { key: "mvn clean test (All 5 Modules)", defaultVal: "98 / 98 unit & integration tests PASS", desc: "4 key-manager + 7 api-gateway + 28 account + 29 loan + 30 card" },
+        { key: "Jib Docker Hub Push", defaultVal: "mvn -DskipTests clean package -Pdocker-push", desc: "Pushes api-gateway, key-manager-service, account, loan, and card images" },
+        { key: "Kubernetes Infra Deploy", defaultVal: "kubectl apply -f k8s-infra/", desc: "Deploys MySQL 8 (4 isolated DBs incl auth_db) + Apache Kafka 3.8.0" },
+        { key: "Kubernetes Services Deploy", defaultVal: "kubectl apply -f <service>/k8s/", desc: "Deploys 2 replicas + HPA + startup/readiness/liveness probes across all 5 services" },
+        { key: "OAuth2 + RBAC E2E PowerShell Suite", defaultVal: ".\\scripts\\e2e-oauth2-verify.ps1", desc: "Executes 42 live HTTPS checks across OAuth2, RBAC, Ownership, RestClient & Kafka" },
+        { key: "Interactive Step-by-Step Guide", defaultVal: "docs/API_STEP_BY_STEP_TESTING_GUIDE.html", desc: "Guided 26-step manual/automated workbench with live Token Vault & cURL export" },
+        { key: "Unified OpenAPI + Scalar Docs", defaultVal: "https://api.banking.com/banking/docs/<service>/scalar", desc: "Interactive API docs via Gateway DocsProxyRewrite filter" }
       ],
       performance: {
         summary: [
-          { metric: "Target Service Throughput", value: "100 RPS / service", target: "Charter Standard SLA", status: "k6 Scripts Ready" },
-          { metric: "Live K8s E2E Verification", value: "44 / 44 Passed", target: "100% Pass", status: "Verified on 3-Node Cluster" },
-          { metric: "Automated Test Suite", value: "86 / 86 Passed", target: ">= 80% Coverage", status: "Account 91.6% Line Coverage" },
-          { metric: "OTel + Correlation Continuity", value: "100% Propagated", target: "HTTP + Async + Kafka", status: "Verified in Pod JSON Logs" }
+          { metric: "Live Security & Business E2E", value: "42 / 42 Passed", target: "100% Pass", status: "Verified over https://api.banking.com" },
+          { metric: "Automated Test Suites", value: "98 / 98 Passed", target: ">= 80% Coverage", status: "All 5 Services Green" },
+          { metric: "Edge Security & Auth", value: "RSA-2048 JWKS + OAuth 2.0", target: "Zero-Trust RBAC & Ownership", status: "Active on Gateway + Services" },
+          { metric: "OTel + Correlation Continuity", value: "100% Propagated", target: "Gateway + HTTP + Async + Kafka", status: "Verified in Pod JSON Logs" }
         ]
       }
     };
@@ -673,14 +720,15 @@
 
       const sections = [
         { id: "overview", label: "🏠 Ecosystem Overview" },
+        { id: "auto-tester", label: "🧪 Auto E2E Test Suite" },
         { id: "block-diagram", label: "🧱 Unified Service Mesh" },
         { id: "sequence-movie", label: "🎬 E2E Sequence Movie" },
         { id: "journeys", label: "🏦 Banking Journeys (Req/Res)" },
         { id: "data-flow", label: "🌊 Animated Data Flow" },
-        { id: "apis", label: "🔌 All 21 Business APIs" },
+        { id: "apis", label: "🔌 All 28 Platform & Service APIs" },
         { id: "events", label: "📨 Kafka Event Contracts" },
-        { id: "database", label: "🗄️ MySQL 8 Schemas" },
-        { id: "errors", label: "⚠️ Error Contract Matrix" },
+        { id: "database", label: "🗄️ MySQL 8 Schemas (4 DBs)" },
+        { id: "errors", label: "⚠️ Error & Security Matrix" },
         { id: "ops", label: "🚀 K8s & DevOps Runbook" },
         { id: "perf", label: "⚡ Live Verification & SLAs" }
       ];
@@ -702,6 +750,40 @@
                 <div style="margin:8px 0">${p.subServices.map(s => `<span class="pill">${esc(s)}</span>`).join("")}</div>
                 <div style="font-size:.81rem;color:var(--muted);margin-top:8px"><b>Inter-Service Mesh:</b> ${esc(p.talksTo)}</div>
               </div>`).join("")}
+          </div>
+        </section>
+
+        <section id="auto-tester">
+          <div class="section-head">
+            <h2>🧪 Live Automated End-to-End Test Suite (OAuth 2.0 + Gateway + All Microservices)</h2>
+            <div class="controls">
+              <input id="autoBaseUrl" class="search-input" style="width:270px;padding:7px 12px;font-size:.82rem" value="https://api.banking.com/banking" />
+              <button class="btn primary" id="autoRunAllBtn">▶ Run Automated Test Suite (39 Checks)</button>
+              <button class="btn" id="autoDownloadBtn" disabled>📥 Download JSON Evidence</button>
+              <a class="btn" href="API_STEP_BY_STEP_TESTING_GUIDE.html">🪜 Open Manual Step-by-Step Guide</a>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+              <div id="autoStatusMsg" style="font-size:.87rem;color:var(--muted)">
+                Tests live TLS Gateway, OIDC Discovery, JWKS, <code>401 ERR_UNAUTHORIZED</code>, Password/Refresh Rotation/Reuse Rejection, Client Credentials, User Registration, Role RBAC (<code>403</code>), Customer Ownership Isolation (<code>403</code>), RestClient Bearer Relay, Account, Loan &amp; Card workflows automatically.
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <span class="pill pass" id="autoPassCount">0 Passed</span>
+                <span class="pill fail" id="autoFailCount">0 Failed</span>
+                <span class="pill wait" id="autoTotalCount">39 Total</span>
+              </div>
+            </div>
+            <div style="overflow-x:auto;max-height:460px;overflow-y:auto">
+              <table id="autoTestTable">
+                <thead><tr><th>#</th><th>Layer / Service</th><th>Check Description</th><th>Method &amp; Endpoint</th><th>Expected</th><th>Actual</th><th>Latency</th><th>Status</th></tr></thead>
+                <tbody id="autoTestBody"><tr><td colspan="8" style="color:var(--muted)">Click <b>▶ Run Automated Test Suite</b> to execute live tests against Kubernetes...</td></tr></tbody>
+              </table>
+            </div>
+            <div id="autoDetailBox" style="margin-top:12px;display:none">
+              <div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">Selected Check Response Payload</div>
+              <pre id="autoDetailPre" style="max-height:200px"></pre>
+            </div>
           </div>
         </section>
 
@@ -868,6 +950,7 @@
       let activeFlow = "all";
       const flowNames = {
         all: "Complete Mesh",
+        security: "OAuth 2.0 & Gateway",
         onboarding: "Account & KYC",
         loans: "Loans Mesh",
         cards: "Cards & ATM/POS",
@@ -1358,6 +1441,200 @@
         if (!e.target.closest(".search-wrap")) box.classList.remove("open");
         if (!e.target.closest("#seqLogoPopover") && !e.target.closest("#seqTraveler")) hideLogoPopover();
       });
+
+      // --- LIVE AUTOMATED E2E SECURITY + BUSINESS TEST RUNNER ---
+      let lastAutoReport = null;
+      const autoBody = $("#autoTestBody");
+      const autoRunBtn = $("#autoRunAllBtn");
+      const autoDlBtn = $("#autoDownloadBtn");
+
+      autoRunBtn.onclick = async () => {
+        const base = ($("#autoBaseUrl").value || "https://api.banking.com/banking").trim().replace(/\/+$/, "");
+        autoRunBtn.disabled = true; autoRunBtn.textContent = "⏳ Running Live E2E Suite...";
+        autoDlBtn.disabled = true;
+        autoBody.innerHTML = "";
+        $("#autoDetailBox").style.display = "none";
+
+        const r4 = Math.floor(1000 + Math.random() * 8999);
+        const r8 = Math.floor(10000000 + Math.random() * 89999999);
+        const r9 = Math.floor(100000000 + Math.random() * 899999999);
+        const pan = `PORTL${r4}K`.slice(0, 5) + r4 + "K";
+        const aadhaar = `777${r9}`;
+        const phone = `+9198${r8}`;
+        const email = `portal.e2e.${r4}@example.com`;
+        const regUser = `portaluser${r4}`;
+
+        const rows = [];
+        let passN = 0, failN = 0;
+
+        async function runCheck(num, layer, desc, method, path, expected, token, payload) {
+          const tr = document.createElement("tr");
+          tr.style.cursor = "pointer";
+          tr.innerHTML = `<td>${num}</td><td><b>${esc(layer)}</b></td><td>${esc(desc)}</td><td><code>${method} ${esc(path)}</code></td><td>${expected}</td><td>...</td><td>-</td><td><span class="pill wait">RUNNING</span></td>`;
+          autoBody.appendChild(tr);
+          tr.scrollIntoView({ block: "nearest" });
+
+          const headers = { "X-Correlation-Id": `portal-e2e-${num}-${Date.now()}` };
+          if (token) headers["Authorization"] = `Bearer ${token}`;
+          if (payload !== null && payload !== undefined) headers["Content-Type"] = "application/json";
+
+          const t0 = performance.now();
+          let status = 0, txt = "", json = null, errMsg = "";
+          try {
+            const res = await fetch(base + path, {
+              method,
+              headers,
+              body: payload != null ? JSON.stringify(payload) : undefined
+            });
+            status = res.status;
+            txt = await res.text();
+            try { json = JSON.parse(txt); } catch {}
+          } catch (ex) {
+            errMsg = ex.message;
+          }
+          const ms = Math.round(performance.now() - t0);
+          const ok = (status === expected);
+          if (ok) passN++; else failN++;
+
+          const tds = tr.querySelectorAll("td");
+          tds[5].textContent = status ? String(status) : "ERR";
+          tds[6].textContent = `${ms} ms`;
+          tds[7].innerHTML = ok ? `<span class="pill pass">PASS</span>` : `<span class="pill fail">FAIL</span>`;
+
+          const rec = { num, layer, desc, method, path, expected, actual: status || errMsg, ms, ok, response: json || txt || errMsg };
+          rows.push(rec);
+          tr.onclick = () => {
+            $("#autoDetailBox").style.display = "block";
+            $("#autoDetailPre").textContent = JSON.stringify(rec.response, null, 2);
+          };
+
+          $("#autoPassCount").textContent = `${passN} Passed`;
+          $("#autoFailCount").textContent = `${failN} Failed`;
+          $("#autoTotalCount").textContent = `${rows.length} Executed`;
+          return { ok, status, json };
+        }
+
+        let tellerTok = "", tellerRef = "", meeraTok = "", rohitTok = "", ownerTok = "";
+        let acctNum = "", custId = "", loanNum = "", cardId = "";
+
+        try {
+          await runCheck(1, "Gateway / Auth", "OIDC Discovery Metadata", "GET", "/.well-known/openid-configuration", 200, "", null);
+          await runCheck(2, "Key Manager", "Public RSA-2048 JWKS Keys", "GET", "/oauth2/jwks", 200, "", null);
+          await runCheck(3, "Gateway Docs", "OpenAPI Spec Proxy (/docs/account-service)", "GET", "/docs/account-service/v3/api-docs", 200, "", null);
+          await runCheck(4, "Edge Security", "Block Unauthenticated Account Access (401)", "GET", "/api/v1/accounts", 401, "", null);
+          await runCheck(5, "Edge Security", "Block Malformed Bearer JWT (401)", "GET", "/api/v1/loans/LN-000", 401, "invalid.jwt.token", null);
+
+          const tl = await runCheck(6, "OAuth 2.0", "Teller Password Grant Login", "POST", "/oauth2/token", 200, "", {
+            grant_type: "password", client_id: "banking-portal-client", client_secret: "banking-portal-secret",
+            username: "teller1", password: "BankTeller@123", scope: "openid banking.read banking.write"
+          });
+          tellerTok = tl.json?.access_token || "";
+          tellerRef = tl.json?.refresh_token || "";
+
+          await runCheck(7, "Key Manager", "Inspect Teller Token via /userinfo", "GET", "/api/v1/auth/userinfo", 200, tellerTok, null);
+
+          const trRot = await runCheck(8, "OAuth 2.0", "Rotate Refresh Token (Single-Use)", "POST", "/oauth2/token", 200, "", {
+            grant_type: "refresh_token", client_id: "banking-portal-client", client_secret: "banking-portal-secret", refresh_token: tellerRef
+          });
+          const oldRef = tellerRef;
+          if (trRot.json?.access_token) tellerTok = trRot.json.access_token;
+
+          await runCheck(9, "OAuth 2.0 Guard", "Reject Reused Rotated Refresh Token (401)", "POST", "/oauth2/token", 401, "", {
+            grant_type: "refresh_token", client_id: "banking-portal-client", client_secret: "banking-portal-secret", refresh_token: oldRef
+          });
+          await runCheck(10, "OAuth 2.0 S2S", "Service-to-Service Client Credentials", "POST", "/oauth2/token", 200, "", {
+            grant_type: "client_credentials", client_id: "k6-e2e-client", client_secret: "k6-e2e-secret", scope: "internal.read"
+          });
+
+          const ml = await runCheck(11, "OAuth 2.0", "Customer Meera Password Login", "POST", "/oauth2/token", 200, "", {
+            grant_type: "password", client_id: "banking-portal-client", client_secret: "banking-portal-secret",
+            username: "meera.customer", password: "Customer@123", scope: "openid banking.read banking.write"
+          });
+          meeraTok = ml.json?.access_token || "";
+
+          const rl = await runCheck(12, "OAuth 2.0", "Other Customer Rohit Password Login", "POST", "/oauth2/token", 200, "", {
+            grant_type: "password", client_id: "banking-portal-client", client_secret: "banking-portal-secret",
+            username: "rohit.customer", password: "Customer@123", scope: "openid banking.read banking.write"
+          });
+          rohitTok = rl.json?.access_token || "";
+
+          const acctPayload = {
+            accountType: "SAVINGS", fullName: `Portal Customer ${r4}`, email, phone,
+            dateOfBirth: "1994-05-12", panNumber: pan, aadhaarNumber: aadhaar,
+            address: "Indiranagar, Bengaluru", initialDeposit: 50000.00
+          };
+          await runCheck(13, "Account RBAC", "Block Customer Opening Account (403)", "POST", "/api/v1/accounts", 403, meeraTok, acctPayload);
+
+          const openRes = await runCheck(14, "Account Service", "Teller Opens Savings Account + KYC (201)", "POST", "/api/v1/accounts", 201, tellerTok, acctPayload);
+          acctNum = openRes.json?.data?.accountNumber || "";
+          custId = openRes.json?.data?.customerId || "";
+
+          await runCheck(15, "Key Manager", "Register New Customer Login Identity", "POST", "/api/v1/auth/register", 201, "", {
+            username: regUser, password: "Customer@123", fullName: `Portal Customer ${r4}`, email, customerId: custId
+          });
+          const ol = await runCheck(16, "OAuth 2.0", "Login Newly Registered Owner", "POST", "/oauth2/token", 200, "", {
+            grant_type: "password", client_id: "banking-portal-client", client_secret: "banking-portal-secret",
+            username: regUser, password: "Customer@123", scope: "openid banking.read banking.write"
+          });
+          ownerTok = ol.json?.access_token || "";
+
+          const kycPayload = { email, phone, address: "Koramangala, Bengaluru", kycStatus: "VERIFIED" };
+          await runCheck(17, "Account RBAC", "Block Customer Self-Verify KYC (403)", "PUT", `/api/v1/accounts/${acctNum}/kyc`, 403, ownerTok, kycPayload);
+          await runCheck(18, "Account Service", "Teller Verifies Customer KYC (200)", "PUT", `/api/v1/accounts/${acctNum}/kyc`, 200, tellerTok, kycPayload);
+          await runCheck(19, "Ownership Guard", "Block Intruder Reading Account (403)", "GET", `/api/v1/accounts/${acctNum}`, 403, rohitTok, null);
+          await runCheck(20, "Account Service", "Owner Reads Own Account Details (200)", "GET", `/api/v1/accounts/${acctNum}`, 200, ownerTok, null);
+          await runCheck(21, "Account Service", "Owner Lists Own Scoped Accounts (200)", "GET", "/api/v1/accounts?page=0&size=20", 200, ownerTok, null);
+          await runCheck(22, "Ownership Guard", "Block Intruder Account Transaction (403)", "POST", `/api/v1/accounts/${acctNum}/transactions`, 403, rohitTok, { txnType: "CREDIT", amount: 500, description: "Unauthorized" });
+          await runCheck(23, "Account Service", "Owner Credits Own Account (201)", "POST", `/api/v1/accounts/${acctNum}/transactions`, 201, ownerTok, { txnType: "CREDIT", amount: 5000.00, description: "Portal Deposit" });
+
+          const loanPayload = { accountNumber: acctNum, customerId: custId, loanType: "PERSONAL", principalAmount: 120000.00, tenureMonths: 12 };
+          await runCheck(24, "Ownership Guard", "Block Intruder Loan Application (403)", "POST", "/api/v1/loans/apply", 403, rohitTok, loanPayload);
+          const loanRes = await runCheck(25, "Loan + Bearer Relay", "Owner Applies Personal Loan (201)", "POST", "/api/v1/loans/apply", 201, ownerTok, loanPayload);
+          loanNum = loanRes.json?.data?.loanNumber || "";
+
+          await runCheck(26, "Loan RBAC", "Block Customer Self-Disburse Loan (403)", "POST", `/api/v1/loans/${loanNum}/disburse`, 403, ownerTok, null);
+          await runCheck(27, "Loan Service", "Teller Disburses Loan + Kafka Credit (200)", "POST", `/api/v1/loans/${loanNum}/disburse`, 200, tellerTok, null);
+          await runCheck(28, "Loan Service", "Owner Repays Loan EMI Installment (200)", "POST", `/api/v1/loans/${loanNum}/repay-emi`, 200, ownerTok, { paymentChannel: "UPI" });
+          await runCheck(29, "Ownership Guard", "Block Intruder Loan Inquiry (403)", "GET", `/api/v1/loans/${loanNum}`, 403, rohitTok, null);
+          await runCheck(30, "Loan Service", "Owner Forecloses Loan Early (200)", "POST", `/api/v1/loans/${loanNum}/foreclose`, 200, ownerTok, null);
+
+          const cardPayload = { accountNumber: acctNum, cardType: "DEBIT", cardNetwork: "VISA" };
+          await runCheck(31, "Card RBAC", "Block Customer Self-Issuing Card (403)", "POST", "/api/v1/cards/issue", 403, ownerTok, cardPayload);
+          const cardRes = await runCheck(32, "Card Service", "Teller Issues Debit Card (201)", "POST", "/api/v1/cards/issue", 201, tellerTok, cardPayload);
+          cardId = cardRes.json?.data?.id || "";
+
+          await runCheck(33, "Ownership Guard", "Block Intruder Activating Card (403)", "POST", `/api/v1/cards/${cardId}/activate`, 403, rohitTok, { pin: "4321" });
+          await runCheck(34, "Card Service", "Owner Activates Card + Sets PIN (200)", "POST", `/api/v1/cards/${cardId}/activate`, 200, ownerTok, { pin: "4321" });
+          await runCheck(35, "Card RBAC", "Block Customer Raising Own Limits (403)", "PATCH", `/api/v1/cards/${cardId}/limits`, 403, ownerTok, { dailyLimit: 75000.00 });
+          await runCheck(36, "Card Service", "Teller Updates Card Daily Limit (200)", "PATCH", `/api/v1/cards/${cardId}/limits`, 200, tellerTok, { dailyLimit: 75000.00 });
+          await runCheck(37, "Card Spend", "Owner Authorizes Merchant Purchase (200)", "POST", `/api/v1/cards/${cardId}/authorize`, 200, ownerTok, { merchantName: "Amazon India", amount: 1500.00, pin: "4321" });
+          await runCheck(38, "Ownership Guard", "Block Intruder Reading Card Details (403)", "GET", `/api/v1/cards/${cardId}`, 403, rohitTok, null);
+          await runCheck(39, "Card Service", "Owner Freezes Own Debit Card (200)", "PATCH", `/api/v1/cards/${cardId}/status`, 200, ownerTok, { status: "FROZEN", reason: "Portal E2E" });
+        } catch (fatal) {
+          $("#autoStatusMsg").textContent = "Suite interrupted: " + fatal.message;
+        }
+
+        lastAutoReport = { timestamp: new Date().toISOString(), baseUrl: base, passed: passN, failed: failN, total: rows.length, checks: rows };
+        $("#autoStatusMsg").innerHTML = failN === 0
+          ? `<span style="color:#4ade80;font-weight:700">✅ All ${passN}/${rows.length} End-to-End Security &amp; Business Checks Passed Live!</span> (Click any row to inspect response JSON)`
+          : `<span style="color:#fb7185;font-weight:700">⚠️ ${passN} passed, ${failN} failed.</span> If opened from <code>file://</code>, use same-origin <a href="https://api.banking.com/banking/portal/ARCHITECTURE_PORTAL.html" style="color:var(--accent)">https://api.banking.com/banking/portal/ARCHITECTURE_PORTAL.html</a> to avoid browser <code>Origin: null</code> blocks.`;
+        autoDlBtn.disabled = false;
+        autoRunBtn.disabled = false;
+        autoRunBtn.textContent = "▶ Run Automated Test Suite (39 Checks)";
+      };
+
+      if (window.location.protocol === "file:") {
+        $("#autoStatusMsg").innerHTML = `<b>💡 Tip:</b> Opened via <code>file://</code> (Chrome sends <code>Origin: null</code>). Open <a href="https://api.banking.com/banking/portal/ARCHITECTURE_PORTAL.html" style="color:var(--accent);font-weight:700">https://api.banking.com/banking/portal/ARCHITECTURE_PORTAL.html</a> for zero-CORS automated execution against live Kubernetes.`;
+      }
+
+      autoDlBtn.onclick = () => {
+        if (!lastAutoReport) return;
+        const blob = new Blob([JSON.stringify(lastAutoReport, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "portal-oauth2-e2e-evidence.json";
+        a.click();
+      };
     })();
   </script>
 </body>
