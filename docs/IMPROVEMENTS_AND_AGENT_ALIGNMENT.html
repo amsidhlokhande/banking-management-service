@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banking Platform — Engineering Improvements &amp; .agents Alignment Blueprint</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-elev: #121933;
+      --bg-card: #161f3f;
+      --bg-code: #0a0f1f;
+      --border: #283566;
+      --text: #e8eefc;
+      --muted: #9aa8cc;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+    [data-theme="light"] {
+      --bg: #f4f7fb;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-code: #0f172a;
+      --border: #dbe3f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #7c3aed;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Navigation & Search */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 16, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    [data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.94); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1rem; white-space: nowrap; }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 240px; max-width: 520px; }
+    .search-input {
+      width: 100%;
+      padding: 9px 70px 9px 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .search-kbd {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      font-size: 0.72rem; color: var(--muted); border: 1px solid var(--border);
+      padding: 2px 6px; border-radius: 6px; background: var(--bg-card);
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-ghost:hover { border-color: var(--accent); text-decoration: none; }
+
+    /* Container */
+    .container { max-width: 1320px; margin: 0 auto; padding: 28px 24px 64px; }
+
+    /* Hero Banner */
+    .hero {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(168, 85, 247, 0.14));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 1.75rem; line-height: 1.25; }
+    .hero p { margin: 0 0 16px; color: var(--muted); max-width: 960px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+    }
+    .pill.pass { border-color: rgba(34, 197, 94, 0.45); color: var(--green); }
+    .pill.warn { border-color: rgba(245, 158, 11, 0.45); color: var(--amber); }
+    .pill.info { border-color: rgba(56, 189, 248, 0.45); color: var(--accent); }
+    .pill.lock { border-color: rgba(168, 85, 247, 0.45); color: var(--accent-2); }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.5rem; font-weight: 700; margin: 4px 0; }
+    .kpi-sub { font-size: 0.82rem; color: var(--muted); }
+
+    /* Section Headings */
+    .section-hdr {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 34px 0 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .section-hdr h2 { margin: 0; font-size: 1.32rem; }
+    .section-sub { color: var(--muted); font-size: 0.9rem; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 20px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg-elev); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84em;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--text); }
+    .chip.active { background: var(--accent); color: #081020; border-color: var(--accent); }
+
+    /* Improvement Cards */
+    .cards-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .imp-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .imp-card.hidden { display: none; }
+    .imp-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .imp-id { font-family: monospace; font-weight: 700; font-size: 0.84rem; color: var(--accent); }
+    .imp-title { font-size: 1.08rem; font-weight: 700; margin: 0; flex: 1; min-width: 240px; }
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .b-p0 { background: rgba(244, 63, 94, 0.16); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .b-p1 { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .b-p2 { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .b-gap-miss { background: rgba(244, 63, 94, 0.14); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .b-gap-part { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .b-gap-ok { background: rgba(34, 197, 94, 0.14); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .subbox {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+    }
+    .subbox h4 { margin: 0 0 6px; font-size: 0.82rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .subbox p, .subbox ul { margin: 0; font-size: 0.88rem; }
+    .subbox ul { padding-left: 18px; }
+
+    details { margin-top: 12px; }
+    summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      user-select: none;
+    }
+    pre {
+      background: var(--bg-code);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+      overflow-x: auto;
+      font-size: 0.81rem;
+      line-height: 1.48;
+      margin: 8px 0 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent-2);
+      background: rgba(168, 85, 247, 0.08);
+      padding: 12px 16px;
+      border-radius: 0 10px 10px 0;
+      margin: 14px 0 22px;
+      font-size: 0.9rem;
+    }
+    .toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .toc a {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+    .toc a:hover { border-color: var(--accent); text-decoration: none; }
+    .phase-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(168, 85, 247, 0.16);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    #emptyState {
+      display: none;
+      text-align: center;
+      padding: 36px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>Banking Platform SRE &amp; Agent Audit</span>
+      <span class="brand-badge">9/9 Applied &amp; Certified + .agents 9/9 Aligned</span>
+    </div>
+    <div class="search-wrap">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input id="searchInput" class="search-input" type="text" placeholder="Filter improvements, agents, files, or errors..." />
+      <span class="search-kbd">Ctrl+K</span>
+    </div>
+    <div class="nav-actions">
+      <a class="btn-ghost" href="./ARCHITECTURE_PORTAL.html">Architecture Portal</a>
+      <a class="btn-ghost" href="./e2e-test-evidence/K6_LOAD_TEST_REPORT.md">k6 SLA Report</a>
+      <button id="themeBtn" class="btn-ghost" type="button">Toggle Light/Dark</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Applied Engineering Improvements, Live Certification &amp; <code>.agents</code> Alignment Blueprint</h1>
+      <p>
+        All <strong>9 recommended &amp; good-to-have improvements (<code>IMP-01</code>..<code>IMP-09</code>)</strong> have been implemented across
+        <code>account-service</code>, <code>loan-service</code>, <code>card-service</code>, and <code>k8s-infra/</code>, compiled and verified via
+        Maven suites (<code>87/87</code> tests), rebuilt via digest-pinned Jib images, redeployed in Kubernetes, and re-certified with
+        <strong><code>44/44</code> E2E tests</strong> and <strong><code>3/3</code> in-cluster Grafana k6 SLA passes</strong> (<code>0%</code> HTTP errors,
+        <code>P95 &le; 36.82ms</code>, <code>P99 &le; 232.32ms</code>). All <strong><code>9/9</code></strong> learnings have also been codified directly inside
+        <code>.agents/</code> (<code>S1</code>–<code>S4</code>, <code>S7</code>, <code>S8</code>, templates, workflows, and guides) so future microservices inherit them automatically.
+      </p>
+      <div class="pill-row">
+        <span class="pill pass">9 / 9 Improvements Applied &amp; Live-Verified</span>
+        <span class="pill pass">k6 SLA Certified (100 RPS / 120 Burst · 0% Errors)</span>
+        <span class="pill info">87/87 Unit/Integration · 44/44 K8s E2E Passed</span>
+        <span class="pill pass">9 / 9 .agents/ Rules &amp; Templates Aligned</span>
+      </div>
+    </section>
+
+    <div class="toc">
+      <a href="#baseline">1. Initial Hardening &amp; Pre-Upgrade Baseline</a>
+      <a href="#backlog">2. Applied &amp; Verified Improvements (IMP-01..IMP-09)</a>
+      <a href="#agents-matrix">3. .agents/ Implementation-Phase Alignment Matrix</a>
+      <a href="#roadmap">4. Executed Rollout &amp; Certification Summary</a>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">account-service k6</div>
+        <div class="kpi-value" style="color: var(--green);">33.34 ms</div>
+        <div class="kpi-sub">P95 (&lt;150ms) · P99: 59.93 ms · 0% fail</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">loan-service k6</div>
+        <div class="kpi-value" style="color: var(--green);">36.82 ms</div>
+        <div class="kpi-sub">P95 (&lt;150ms) · P99: 232.32 ms · 0% fail</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">card-service k6</div>
+        <div class="kpi-value" style="color: var(--green);">34.94 ms</div>
+        <div class="kpi-sub">P95 (&lt;150ms) · P99: 53.98 ms · 0% fail</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">All Improvements Status</div>
+        <div class="kpi-value" style="color: var(--green);">9 / 9 Live</div>
+        <div class="kpi-sub">Flyway, Outbox/DLQ, Cache, CB, StatefulSets, OTel</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">.agents Alignment Status</div>
+        <div class="kpi-value" style="color: var(--green);">0 Missing / 0 Partial</div>
+        <div class="kpi-sub">All 9/9 Aligned Across S1, S2, S3, S4, S7, S8</div>
+      </div>
+    </section>
+
+    <!-- Section 1: Completed Baseline -->
+    <section id="baseline">
+      <div class="section-hdr">
+        <h2>1. Hardening Already Applied &amp; Certified in Kubernetes</h2>
+        <span class="section-sub">Fixes verified via <code>mvn clean test</code>, Jib push, and in-cluster Grafana k6 execution</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Area Fixed</th>
+              <th>Observed Symptom Before Fix</th>
+              <th>Implemented Change</th>
+              <th>Verified Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Concurrent Balance Writes</strong><br /><code>account-service</code></td>
+              <td><code>61 / 4,324</code> HTTP <code>500</code> errors (<code>1.41%</code>) from <code>ObjectOptimisticLockingFailureException</code> on concurrent <code>POST /transactions</code></td>
+              <td>Added <code>@Lock(LockModeType.PESSIMISTIC_WRITE)</code> query <code>findWithKycForUpdateByAccountNumber</code> in <code>BankAccountRepository</code> and mapped <code>ConcurrencyFailureException</code> to HTTP <code>409 CONFLICT</code> in <code>GlobalExceptionHandler</code></td>
+              <td><strong>0% HTTP errors</strong> across <code>4,324</code> requests; <code>27/27</code> tests pass</td>
+            </tr>
+            <tr>
+              <td><strong>HTTP Client Connection Pooling</strong><br /><code>card-service</code></td>
+              <td><code>SimpleClientHttpRequestFactory</code> opened a new socket per validation call to <code>account-service</code> (P95 <code>741.78ms</code>, P99 <code>1783.26ms</code>)</td>
+              <td>Switched <code>observedRestClient</code> in <code>card-service/.../AsyncAndTracingConfig.java</code> to <code>JdkClientHttpRequestFactory(HttpClient)</code></td>
+              <td><code>card-service</code> P95 dropped to <strong>115.33ms</strong>, P99 <strong>224.80ms</strong>; <code>30/30</code> tests pass</td>
+            </tr>
+            <tr>
+              <td><strong>Unbacked OTLP Exporter Retries</strong><br />All 3 Services</td>
+              <td>OkHttp span exporter threw continuous <code>UnknownHostException</code> for missing <code>otel-collector:4318</code> during high RPS</td>
+              <td>Excluded <code>OtlpAutoConfiguration</code> via <code>SPRING_AUTOCONFIGURE_EXCLUDE</code> and cleared <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> in K8s ConfigMaps while keeping Micrometer/OTel MDC traces active</td>
+              <td>Clean JSON logs with full <code>traceId</code>, <code>spanId</code>, and <code>correlationId</code> continuity across Kafka/HTTP</td>
+            </tr>
+            <tr>
+              <td><strong>Linux CFS CPU Throttling &amp; HPA Storm</strong><br />K8s Infra &amp; Services</td>
+              <td><code>limits.cpu: 1000m</code> caused <code>100ms</code> CFS freezes; <code>requests.cpu: 250m</code> + HPA <code>maxReplicas: 8</code> triggered 22 booting JVMs on 1 Docker Desktop VM; MySQL capped at <code>151</code> connections</td>
+              <td>Raised service/Kafka <code>limits.cpu: 3000m</code>, <code>requests.cpu: 500m</code>, HPA <code>maxReplicas: 3</code> at <code>85%</code>; tuned MySQL (<code>4000m</code> CPU, <code>2048Mi</code> RAM, <code>--max-connections=400</code>, <code>--innodb-buffer-pool-size=512M</code>)</td>
+              <td>Stable 3 replicas/service, sub-52ms P95 on <code>account-service</code> &amp; <code>loan-service</code></td>
+            </tr>
+            <tr>
+              <td><strong>In-Cluster k6 Load Generation</strong><br /><code>scripts/run-k6-k8s-suite.ps1</code></td>
+              <td>Windows <code>kubectl port-forward</code> SPDY tunnel capped throughput at ~45 RPS with artificial 10–14s P95</td>
+              <td>Switched to in-cluster <code>grafana/k6:latest</code> pods hitting <code>ClusterIP</code> DNS, rotated across <code>40</code> seeded IDs, and added read + <code>POST</code> warmup</td>
+              <td><code>12,972/12,972</code> k6 checks passed per service (<code>38,916</code> total assertions)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2: Improvements -->
+    <section id="backlog">
+      <div class="section-hdr">
+        <h2>2. Applied &amp; Verified Engineering Improvements (<code>IMP-01</code>..<code>IMP-09</code>)</h2>
+        <span class="section-sub">Every improvement implemented, unit-tested, deployed to Kubernetes, and validated live</span>
+      </div>
+
+      <div class="filter-bar" id="filterBar">
+        <button class="chip active" data-filter="all">All Applied &amp; Verified (9)</button>
+        <button class="chip" data-filter="p0">P0 Production Durability (3)</button>
+        <button class="chip" data-filter="p1">P1 Performance &amp; Resilience (3)</button>
+        <button class="chip" data-filter="p2">P2 Observability, Security &amp; Polish (3)</button>
+        <button class="chip" data-filter="gap-aligned">.agents Aligned (9)</button>
+      </div>
+
+      <div class="cards-grid" id="cardsGrid">
+        <!-- IMP-01 -->
+        <article class="imp-card" data-priority="p0" data-gap="gap-aligned" data-tags="flyway liquibase ddl update validate schema migration mysql s1 s2 s3 applied verified aligned">
+          <div class="imp-top">
+            <span class="imp-id">IMP-01</span>
+            <h3 class="imp-title">Replace <code>hibernate.ddl-auto: update</code> in Kubernetes with Flyway Migrations + <code>validate</code></h3>
+            <span class="badge b-p0">P0 · Production</span>
+            <span class="badge b-gap-ok">Applied &amp; Verified</span>
+            <span class="badge b-gap-ok">.agents: Aligned</span>
+          </div>
+          <div class="two-col">
+            <div class="subbox">
+              <h4>Applied Implementation &amp; Files</h4>
+              <p>
+                Added <code>flyway-core</code> and <code>flyway-mysql</code> across all 3 <code>pom.xml</code> files, authored
+                <code>V1__init.sql</code>, <code>V2__outbox_events.sql</code>, and <code>V3__outbox_payload_varchar.sql</code> in each service's
+                <code>src/main/resources/db/migration/</code>, enabled Flyway in <code>application.yaml</code> (disabled in H2 <code>application-test.yaml</code>),
+                and enforced <code>SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"</code> in all 3 Kubernetes ConfigMaps.
+              </p>
+            </div>
+            <div class="subbox">
+              <h4>Live Verification &amp; Agent Alignment</h4>
+              <p>
+                <strong>Verified:</strong> Querying MySQL <code>flyway_schema_history</code> confirmed <code>3/3</code> migrations succeeded (<code>success=1</code>) in
+                <code>account_db</code>, <code>loan_db</code>, and <code>card_db</code>; all <code>3/3</code> replicas/service booted under strict <code>ddl-auto: validate</code>.<br />
+                <strong>Aligned in Agents:</strong> Updated <code>S1</code>, <code>S2</code>, <code>pom-microservice-template.xml</code>, and <code>APPLICATION_YAML_TEMPLATES.md</code>.
+              </p>
+            </div>
+          </div>
+          <details>
+            <summary>View Applied Flyway &amp; K8s Config</summary>
+            <pre>spring:
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+  # Kubernetes ConfigMap: SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"</pre>
+          </details>
+        </article>
+
+        <!-- IMP-02 -->
+        <article class="imp-card" data-priority="p0" data-gap="gap-aligned" data-tags="mysql kafka pvc statefulset emptydir startupprobe storage k8s s7 applied verified aligned">
+          <div class="imp-top">
+            <span class="imp-id">IMP-02</span>
+            <h3 class="imp-title">Convert MySQL &amp; Kafka from Ephemeral <code>emptyDir</code> Deployments to <code>StatefulSet</code> + PVCs</h3>
+            <span class="badge b-p0">P0 · Production</span>
+            <span class="badge b-gap-ok">Applied &amp; Verified</span>
+            <span class="badge b-gap-ok">.agents: Aligned</span>
+          </div>
+          <div class="two-col">
+            <div class="subbox">
+              <h4>Applied Implementation &amp; Files</h4>
+              <p>
+                Converted <code>k8s-infra/mysql.yaml</code> and <code>k8s-infra/kafka.yaml</code> from ephemeral <code>Deployment</code>s to
+                <code>StatefulSet</code>s with headless services (<code>mysql-headless</code>, <code>kafka-headless</code>), <code>5Gi</code>
+                <code>standard</code> PVCs, <code>startupProbe</code>s, and tuned MySQL PVC I/O (<code>--skip-log-bin</code>, <code>--innodb-io-capacity=1000</code>,
+                <code>--max-connections=400</code>, <code>--innodb-buffer-pool-size=512M</code>).
+              </p>
+            </div>
+            <div class="subbox">
+              <h4>Live Verification &amp; Agent Alignment</h4>
+              <p>
+                <strong>Verified:</strong> <code>statefulset.apps/mysql</code> (<code>1/1</code>) and <code>statefulset.apps/kafka</code> (<code>1/1</code>) running with
+                <code>Bound</code> PVCs (<code>mysql-data-mysql-0</code>, <code>kafka-data-kafka-0</code>); rolling restart of <code>mysql-0</code> completed in <code>11s</code> preserving all schemas &amp; rows.<br />
+                <strong>Aligned in Agents:</strong> Updated <code>S7_JIB_DEVOPS_CLOUD_AGENT.md</code>, <code>DEPLOYMENT_TEMPLATES.md</code>, and <code>04_devops_phase.md</code>.
+              </p>
+            </div>
+          </div>
+          <details>
+            <summary>View Applied Probe &amp; PVC Manifest Config</summary>
+            <pre>startupProbe:
+  exec:
+    command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -p\"$MYSQL_ROOT_PASSWORD\""]
+  failureThreshold: 36
+  periodSeconds: 5
+volumeClaimTemplates:
+  - metadata: { name: mysql-data }
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: standard
+      resources: { requests: { storage: 5Gi } }</pre>
+          </details>
+        </article>
+
+        <!-- IMP-03 -->
+        <article class="imp-card" data-priority="p0" data-gap="gap-aligned" data-tags="kafka outbox dlq dead letter transactional consistency messaging s1 s3 s4 applied verified aligned">
+          <div class="imp-top">
+            <span class="imp-id">IMP-03</span>
+            <h3 class="imp-title">Enforce Transactional Outbox / After-Commit Publishing &amp; Kafka Dead-Letter Queues (DLQ)</h3>
+            <span class="badge b-p0">P0 · Production</span>
+            <span class="badge b-gap-ok">Applied &amp; Verified</span>
+            <span class="badge b-gap-ok">.agents: Aligned</span>
+          </div>
+          <div class="two-col">
+            <div class="subbox">
+              <h4>Applied Implementation &amp; Files</h4>
+              <p>
+                Implemented <code>OutboxEvent</code>, <code>OutboxEventRepository</code>, and <code>OutboxRelayScheduler</code> (using
+                <code>TransactionSynchronization.afterCommit()</code> + <code>PROPAGATION_REQUIRES_NEW</code> retry sweep) across all 3 services, wired into
+                <code>AccountEventProducer</code>, <code>LoanEventProducer</code>, and <code>CardEventProducer</code>. Configured <code>DefaultErrorHandler</code> with
+                <code>DeadLetterPublishingRecoverer</code> (<code>&lt;topic&gt;.dlq</code>) in every <code>KafkaConfig</code> and aligned malformed-JSON consumers to throw <code>IllegalArgumentException</code>.
+              </p>
+            </div>
+            <div class="subbox">
+              <h4>Live Verification &amp; Agent Alignment</h4>
+              <p>
+                <strong>Verified:</strong> Live MySQL <code>outbox_events</code> confirmed <code>252</code> <code>PUBLISHED</code> in <code>account_db</code>, <code>8</code> in <code>loan_db</code>,
+                and <code>2,975</code> in <code>card_db</code> (<code>0</code> <code>PENDING</code>/<code>FAILED</code>); all DLQ unit tests passed.<br />
+                <strong>Aligned in Agents:</strong> Updated <code>S1</code>, <code>S3</code> (<code>outbox_events</code> + <code>afterCommit()</code> + <code>OutboxRelayScheduler</code>), and <code>S4</code> (<code>DeadLetterPublishingRecoverer</code>).
+              </p>
+            </div>
+          </div>
+          <details>
+            <summary>View Applied Kafka DLQ Error Handler</summary>
+            <pre>DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+    kafkaTemplate,
+    (record, ex) -&gt; new TopicPartition(record.topic() + ".dlq", record.partition())
+);
+DefaultErrorHandler errorHandler = new DefaultErrorHandler(recoverer, new FixedBackOff(500L, 2L));
+errorHandler.addNotRetryableExceptions(IllegalArgumentException.class);
+factory.setCommonErrorHandler(errorHandler);</pre>
+          </details>
+        </article>
+
+        <!-- IMP-04 -->
+        <article class="imp-card" data-priority="p1" data-gap="gap-aligned" data-tags="recordactivity pessimistic lock jpql modifying account-service performance s3 applied verified aligned">
+          <div class="imp-top">
+            <span class="imp-id">IMP-04</span>
+            <h3 class="imp-title">Replace <code>recordActivity</code> Pessimistic Lock + Join with Direct Conditional <code>UPDATE</code></h3>
+            <span class="badge b-p1">P1 · Performance</span>
+            <span class="badge b-gap-ok">Applied &amp; Verified</span>
+            <span class="badge b-gap-ok">.agents: Aligned</span>
+          </div>
+          <div class="two-col">
+            <div class="subbox">
+              <h4>Applied Implementation &amp; Files</h4>
+              <p>
+                Added <code>refreshLastActivityAt</code> (<code>@Modifying</code> <code>@Query</code>) and <code>existsByAccountNumber</code> in
+                <code>BankAccountRepository.java</code>, and updated <code>AccountServiceImpl.recordActivity</code> to run the lock-free monotonic timestamp
+                update without joining <code>customer_kyc</code> or taking <code>FOR UPDATE</code> locks against concurrent <code>processTransaction</code> writes.
+              </p>
+            </div>
+            <div class="subbox">
+              <h4>Live Verification &amp; Agent Alignment</h4>
+              <p>
+                <strong>Verified:</strong> Added <code>recordActivityShouldUpdateTimestampWithoutEntityGraphLock</code> in
+                <code>AccountServiceImplTest</code> (<code>28/28</code> passed) and verified <code>account-service</code> k6 P95 <code>33.34ms</code> / P99 <code>59.93ms</code> / <code>0%</code> fail.<br />
+                <strong>Aligned in Agents:</strong> Updated <code>S1</code>, <code>S2</code>, <code>SPRING_CORE_PATTERNS.md</code> (<code>409</code> handler), and <code>S3</code> to separate ledger locks from lock-free timestamp updates.
+              </p>
+            </div>
+          </div>
+          <details>
+            <summary>View Applied Monotonic Bulk Update Query</summary>
+            <pre>@Modifying
+@Query("UPDATE BankAccount a SET a.lastActivityAt = :activityAt " +
+       "WHERE a.accountNumber = :accountNumber " +
+       "AND (a.lastActivityAt IS NULL OR a.lastActivityAt &lt; :activityAt)")
+int refreshLastActivityAt(@Param("accountNumber") String accountNumber,
+                          @Param("activityAt") Instant activityAt);</pre>
+          </details>
+        </article>
+
+        <!-- IMP-05 -->
+        <article class="imp-card" data-priority="p1" data-gap="gap-aligned" data-tags="cache caffeine redis read performance validation transactional s3 spring_core_patterns applied verified aligned">
+          <div class="imp-top">
+            <span class="imp-id">IMP-05</span>
+            <h3 class="imp-title">Add Short-TTL Caching (Caffeine / Redis) for High-Frequency Read Lookups</h3>
+            <span class="badge b-p1">P1 · Performance</span>
+            <span class="badge b-gap-ok">Applied &amp; Verified</span>
+            <span class="badge b-gap-ok">.agents: Aligned</span>
+          </div>
+          <div class="two-col">
+            <div class="subbox">
+              <h4>Applied Implementation &amp; Files</h4>
+              <p>
+                Added <code>spring-boot-starter-cache</code> + <code>caffeine</code>, enabled <code>@EnableCaching</code>, created <code>CacheConfig</code>
+                (<code>15s</code> TTL, max <code>10,000</code> entries) in all 3 services, and wired <code>@Cacheable</code> on read lookups plus synchronous
+                <code>@CacheEvict</code> on all mutating service methods and Kafka status consumers.
+              </p>
+            </div>
+            <div class="subbox">
+              <h4>Live Verification &amp; Agent Alignment</h4>
+              <p>
+                <strong>Verified:</strong> <code>GET /accounts/{id}</code> / <code>card-service</code> k6 P95 dropped to <code>34.94ms</code> (P99 <code>53.98ms</code>) and
+                E2E <code>T38</code>–<code>T40</code> confirmed immediate cache invalidation after dormancy/card freeze.<br />
+                <strong>Aligned in Agents:</strong> Added Section 8 <code>CacheConfig</code> template in <code>SPRING_CORE_PATTERNS.md</code> and updated <code>S2</code>, <code>S3</code>, and <code>pom-microservice-template.xml</code>.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- IMP-06 -->
+        <article class="imp-card" data-priority="p1" data-gap="gap-aligned" data-tags="restclient httpclient http_1_1 h2c circuitbreaker resilience4j loan card s3 s4 applied verified aligned">
+          <div class="imp-top">
+            <span class="imp-id">IMP-06</span>
+            <h3 class="imp-title">Pin Explicit <code>HttpClient.Version.HTTP_1_1</code> &amp; Add Resilience4j Circuit Breakers on Sync Clients</h3>
+            <span class="badge b-p1">P1 · Resilience</span>
+            <span class="badge b-gap-ok">Applied &amp; Verified</span>
+            <span class="badge b-gap-ok">.agents: Aligned</span>
+          </div>
+          <div class="two-col">
+            <div class="subbox">
+              <h4>Applied Implementation &amp; Files</h4>
+              <p>
+                Added <code>spring-cloud-starter-circuitbreaker-resilience4j</code> and Resilience4j config in <code>loan-service</code> and <code>card-service</code>
+                <code>application.yaml</code> (ignoring 4xx <code>BusinessValidationException</code>/<code>ResourceNotFoundException</code>), set
+                <code>.version(HttpClient.Version.HTTP_1_1)</code> in both <code>AsyncAndTracingConfig</code>s, and added <code>@CircuitBreaker(name = "accountService")</code>
+                + fallbacks on both <code>AccountServiceClient</code>s.
+              </p>
+            </div>
+            <div class="subbox">
+              <h4>Live Verification &amp; Agent Alignment</h4>
+              <p>
+                <strong>Verified:</strong> <code>AccountServiceClientTest</code> + integration suites passed (<code>loan-service</code> <code>29/29</code>,
+                <code>card-service</code> <code>30/30</code>); E2E <code>T41</code> confirmed <code>422</code> eligibility rejection still propagates cleanly without tripping the breaker.<br />
+                <strong>Aligned in Agents:</strong> Updated <code>S2</code>, <code>S3</code>, <code>S4</code>, <code>pom-microservice-template.xml</code>, <code>APPLICATION_YAML_TEMPLATES.md</code>, and <code>SPRING_CORE_PATTERNS.md</code>.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- IMP-07 -->
+        <article class="imp-card" data-priority="p2" data-gap="gap-aligned" data-tags="otel collector prometheus grafana observability tracing metrics k8s s4 s7 applied verified aligned">
+          <div class="imp-top">
+            <span class="imp-id">IMP-07</span>
+            <h3 class="imp-title">Deploy In-Cluster OTel Collector + Telemetry Pipeline</h3>
+            <span class="badge b-p2">P2 · Observability</span>
+            <span class="badge b-gap-ok">Applied &amp; Verified</span>
+            <span class="badge b-gap-ok">.agents: Aligned</span>
+          </div>
+          <div class="two-col">
+            <div class="subbox">
+              <h4>Applied Implementation &amp; Files</h4>
+              <p>
+                Created <code>k8s-infra/otel-collector.yaml</code> deploying <code>otel/opentelemetry-collector:0.114.0</code> (OTLP gRPC <code>:4317</code>,
+                HTTP <code>:4318</code>, health <code>:13133</code>) and restored <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> across all three ConfigMaps (removing
+                the temporary <code>OtlpAutoConfiguration</code> exclusion).
+              </p>
+            </div>
+            <div class="subbox">
+              <h4>Live Verification &amp; Agent Alignment</h4>
+              <p>
+                <strong>Verified:</strong> <code>deployment.apps/otel-collector</code> is <code>1/1 Running</code> and actively logging ingested batches
+                (<code>Traces {"kind": "exporter", "data_type": "traces", ...}</code>) with zero exporter errors in service logs.<br />
+                <strong>Aligned in Agents:</strong> Updated <code>S4</code>, <code>S7</code>, <code>APPLICATION_YAML_TEMPLATES.md</code>, <code>DEPLOYMENT_TEMPLATES.md</code>, and <code>04_devops_phase.md</code>.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- IMP-08 -->
+        <article class="imp-card" data-priority="p2" data-gap="gap-aligned" data-tags="security digest jib nonroot secrets mysql password networkpolicy s7 applied verified aligned">
+          <div class="imp-top">
+            <span class="imp-id">IMP-08</span>
+            <h3 class="imp-title">Pin Jib Base Image Digest, Enforce Pod <code>securityContext</code>, and Externalize DB Init Secrets</h3>
+            <span class="badge b-p2">P2 · Security</span>
+            <span class="badge b-gap-ok">Applied &amp; Verified</span>
+            <span class="badge b-gap-ok">.agents: Aligned</span>
+          </div>
+          <div class="two-col">
+            <div class="subbox">
+              <h4>Applied Implementation &amp; Files</h4>
+              <p>
+                Pinned <code>eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70</code> and
+                <code>&lt;user&gt;1000:1000&lt;/user&gt;</code> in all 3 <code>pom.xml</code>s, added pod/container <code>securityContext</code> (<code>runAsNonRoot: true</code>,
+                <code>runAsUser: 1000</code>, <code>allowPrivilegeEscalation: false</code>, <code>capabilities.drop: ["ALL"]</code>) to all 3 <code>k8s/deployment.yaml</code>s,
+                and moved DB init passwords into <code>Secret/mysql-secret</code> + <code>init.sh</code>.
+              </p>
+            </div>
+            <div class="subbox">
+              <h4>Live Verification &amp; Agent Alignment</h4>
+              <p>
+                <strong>Verified:</strong> Jib pushed cleanly with zero digest warnings; <code>kubectl exec ... -- id</code> confirmed
+                <code>uid=1000 gid=1000 groups=1000</code> across all 3 services and <code>secret/mysql-secret</code> is active.<br />
+                <strong>Aligned in Agents:</strong> Updated <code>pom-microservice-template.xml</code>, <code>S2</code>, <code>S7</code>, <code>DEPLOYMENT_TEMPLATES.md</code>, and <code>04_devops_phase.md</code>.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- IMP-09 -->
+        <article class="imp-card" data-priority="p2" data-gap="gap-aligned" data-tags="k6 port-forward warmup replica report cfs throttling hpa s8 load_testing_guide applied verified aligned">
+          <div class="imp-top">
+            <span class="imp-id">IMP-09</span>
+            <h3 class="imp-title">Codify In-Cluster k6, Warmup, &amp; Dynamic Replica Reporting in SRE Harness</h3>
+            <span class="badge b-p2">P2 · Tooling &amp; QA</span>
+            <span class="badge b-gap-ok">Applied &amp; Verified</span>
+            <span class="badge b-gap-ok">.agents: Aligned</span>
+          </div>
+          <div class="two-col">
+            <div class="subbox">
+              <h4>Applied Implementation &amp; Files</h4>
+              <p>
+                Updated <code>scripts/run-k6-k8s-suite.ps1</code> to run in-cluster <code>grafana/k6:latest</code> pods against <code>ClusterIP</code> DNS,
+                execute a pre-measurement read + <code>POST</code> warmup, and dynamically query live <code>readyReplicas</code> per deployment. Also updated
+                <code>scripts/e2e-k8s-verify.ps1</code> line 368 from <code>deployment/mysql</code> to <code>statefulset/mysql</code>.
+              </p>
+            </div>
+            <div class="subbox">
+              <h4>Live Verification &amp; Agent Alignment</h4>
+              <p>
+                <strong>Verified:</strong> Latest <code>K6_LOAD_TEST_REPORT.md</code> accurately records <code>account-service=3, loan-service=3, card-service=3</code>
+                ready replicas with all <code>3/3</code> services passing SLA thresholds; <code>e2e-k8s-verify.ps1</code> passed <code>44/44</code> with clean DB counts.<br />
+                <strong>Aligned in Agents:</strong> Updated <code>S8_PERFORMANCE_K6_SRE_AGENT.md</code>, <code>LOAD_TESTING_GUIDE.md</code>, and <code>05_performance_load_testing_phase.md</code>.
+              </p>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div id="emptyState">No improvements matched your current filter/search query.</div>
+    </section>
+
+    <!-- Section 3: .agents Alignment Matrix -->
+    <section id="agents-matrix">
+      <div class="section-hdr">
+        <h2>3. <code>.agents/</code> Alignment Matrix by Implementation Phase (9/9 Applied)</h2>
+        <span class="section-sub">Updated guides, slave agents, templates, and workflows across <code>.agents/</code></span>
+      </div>
+
+      <div class="callout">
+        <strong>Governance Update:</strong> Following explicit authorization to align the shared agent framework, all <strong>9</strong>
+        production lessons (<code>IMP-01</code>–<code>IMP-09</code>) have now been codified into the corresponding files under
+        <code>.agents/</code> so future microservices receive Flyway migrations, lock-free activity updates, short-TTL Caffeine caching,
+        Resilience4j + HTTP/1.1 pooled clients, Outbox + Kafka DLQ recovery, StatefulSets/PVCs, non-root digest-pinned Jib builds, OTel Collector
+        wiring, and in-cluster k6 verification out of the box.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Implementation Phase</th>
+              <th>Responsible Agent / Template File</th>
+              <th>What It Already Covers Well</th>
+              <th>Proposed Addition from Banking Service Learnings</th>
+              <th>Status &amp; Linked Improvements</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="phase-badge">Phase 01 · Architect</span></td>
+              <td>
+                <code>.agents/slaves/S1_DOMAIN_ARCHITECT_AGENT.md</code><br />
+                <code>.agents/workflows/01_architect_phase.md</code>
+              </td>
+              <td>Bounded contexts, audit columns, REST contracts, error codes, mentions <em>"Transactional Outbox (when needed)"</em>.</td>
+              <td>Require explicit concurrency control strategy (optimistic vs pessimistic lock vs lock-free conditional update), DB index inventory in <code>docs/ARCHITECTURE.md</code>, Flyway schemas, and Outbox + DLQ contracts.</td>
+              <td><span class="badge b-gap-ok">Aligned</span> <code>IMP-01</code>, <code>IMP-03</code>, <code>IMP-04</code></td>
+            </tr>
+            <tr>
+              <td><span class="phase-badge">Phase 02 · Wave 1 Scaffold</span></td>
+              <td>
+                <code>.agents/slaves/S2_SPRING_CORE_SCAFFOLDER_AGENT.md</code><br />
+                <code>.agents/templates/pom-microservice-template.xml</code><br />
+                <code>.agents/templates/APPLICATION_YAML_TEMPLATES.md</code><br />
+                <code>.agents/templates/SPRING_CORE_PATTERNS.md</code>
+              </td>
+              <td>Exact package layout, Scalar OpenAPI, 5 YAML profiles, 8-key <code>CommonErrorResponse</code>, <code>ddl-auto: validate</code> in prod/UAT, base Jib plugin.</td>
+              <td>
+                Added Flyway dependencies + migration defaults; added <code>ConcurrencyFailureException</code> &rarr; HTTP <code>409</code> handler;
+                added Section 8 Caffeine <code>CacheConfig</code> template; configured OTLP collector endpoint; pinned Jib SHA-256 digest &amp; <code>1000:1000</code> user; added Resilience4j YAML defaults.
+              </td>
+              <td><span class="badge b-gap-ok">Aligned</span> <code>IMP-01</code>, <code>IMP-05</code>, <code>IMP-06</code>, <code>IMP-07</code>, <code>IMP-08</code></td>
+            </tr>
+            <tr>
+              <td><span class="phase-badge">Phase 02 · Wave 1 Tracing</span></td>
+              <td>
+                <code>.agents/slaves/S4_TRACEABILITY_LOGGING_AGENT.md</code><br />
+                <code>.agents/templates/logback-spring.xml</code>
+              </td>
+              <td>Structured JSON logging, full/partial PII masking, OTel/MDC context propagation across sync, <code>@Async</code>, virtual threads, and Kafka headers.</td>
+              <td>
+                Required <code>JdkClientHttpRequestFactory(HttpClient.newBuilder().version(HTTP_1_1))</code> in <code>observedRestClient</code> + Kafka <code>DefaultErrorHandler</code> / <code>.dlq</code> setup + OTLP collector guidance.
+              </td>
+              <td><span class="badge b-gap-ok">Aligned</span> <code>IMP-03</code>, <code>IMP-06</code>, <code>IMP-07</code></td>
+            </tr>
+            <tr>
+              <td><span class="phase-badge">Phase 02 · Wave 2 Business</span></td>
+              <td>
+                <code>.agents/slaves/S3_BUSINESS_PERSISTENCE_AGENT.md</code><br />
+                <code>.agents/workflows/02_developer_phase.md</code>
+              </td>
+              <td>Clean controller/service/repo layering, <code>@Transactional</code> on writes only, warns against <code>@Transactional</code> on cache reads, mandates traced executors.</td>
+              <td>
+                Enforced <code>@Lock(PESSIMISTIC_WRITE)</code> for contended ledger mutations vs lock-free <code>@Modifying</code> updates for timestamps, transactional Outbox (<code>afterCommit()</code> + relay), Resilience4j <code>@CircuitBreaker</code>, and Caffeine read-cache + eviction rules.
+              </td>
+              <td><span class="badge b-gap-ok">Aligned</span> <code>IMP-03</code>, <code>IMP-04</code>, <code>IMP-05</code>, <code>IMP-06</code></td>
+            </tr>
+            <tr>
+              <td><span class="phase-badge">Phase 04 · DevOps &amp; K8s</span></td>
+              <td>
+                <code>.agents/slaves/S7_JIB_DEVOPS_CLOUD_AGENT.md</code><br />
+                <code>.agents/templates/DEPLOYMENT_TEMPLATES.md</code><br />
+                <code>.agents/workflows/04_devops_phase.md</code>
+              </td>
+              <td>Jib env auth (<code>DOCKER_USERNAME</code>/<code>DOCKER_PASSWORD</code>), <code>JIB_SKIP</code> toggle, liveness/readiness probes, Compose + K8s + GCloud layout.</td>
+              <td>
+                Added non-throttling CPU resources, cluster-budgeted HPA, <code>StatefulSet</code> + PVC &amp; <code>startupProbe</code> baseline for DB/Kafka, MySQL tuning (<code>--max-connections=400</code>), <code>Secret</code>-backed init, OTel Collector, and pod/container <code>securityContext</code>.
+              </td>
+              <td><span class="badge b-gap-ok">Aligned</span> <code>IMP-02</code>, <code>IMP-07</code>, <code>IMP-08</code></td>
+            </tr>
+            <tr>
+              <td><span class="phase-badge">Phase 05 · Performance &amp; SRE</span></td>
+              <td>
+                <code>.agents/slaves/S8_PERFORMANCE_K6_SRE_AGENT.md</code><br />
+                <code>.agents/guides/LOAD_TESTING_GUIDE.md</code><br />
+                <code>.agents/templates/k6-load-test.js</code><br />
+                <code>.agents/workflows/05_performance_load_testing_phase.md</code>
+              </td>
+              <td>Low-cardinality URL tags, dynamic ID rotation, VU sizing (`maxVUs &gt;= 4*RPS`), trace header validation, zero-guessing RCA + truthfulness rule.</td>
+              <td>
+                Mandated in-cluster <code>grafana/k6</code> execution against Kubernetes <code>ClusterIP</code> (prohibiting high-RPS testing over <code>kubectl port-forward</code>), pre-load read+write warmup, CFS throttling checks, and dynamic <code>readyReplicas</code> reporting.
+              </td>
+              <td><span class="badge b-gap-ok">Aligned</span> <code>IMP-09</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Rollout Order -->
+    <section id="roadmap">
+      <div class="section-hdr">
+        <h2>4. Executed Rollout &amp; Certification Summary (Zero-Downtime Completed)</h2>
+        <span class="section-sub">All waves applied, Maven-tested, built via Jib, deployed to Kubernetes, and SLA-certified</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Wave</th>
+              <th>Items Applied</th>
+              <th>Delivered Impact</th>
+              <th>Observed Verification Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Wave A</strong> <span class="badge b-gap-ok">DONE</span></td>
+              <td><code>IMP-04</code>, <code>IMP-06</code>, <code>IMP-09</code></td>
+              <td>Lock-free <code>recordActivity</code> monotonic update, explicit <code>HTTP_1_1</code> + Resilience4j <code>@CircuitBreaker</code>, dynamic replica reporting &amp; <code>statefulset/mysql</code> script fix</td>
+              <td><strong>PASS:</strong> <code>card-service</code> P95 <code>34.94ms</code> / P99 <code>53.98ms</code>; <code>account-service</code> P95 <code>33.34ms</code> / P99 <code>59.93ms</code></td>
+            </tr>
+            <tr>
+              <td><strong>Wave B</strong> <span class="badge b-gap-ok">DONE</span></td>
+              <td><code>IMP-01</code>, <code>IMP-02</code>, <code>IMP-08</code></td>
+              <td>Flyway <code>V1</code>–<code>V3</code> + <code>ddl-auto: validate</code>, <code>StatefulSet</code> + <code>5Gi</code> PVCs for MySQL &amp; Kafka, Jib SHA-256 digest + non-root <code>uid=1000</code> + <code>mysql-secret</code></td>
+              <td><strong>PASS:</strong> <code>flyway_schema_history</code> <code>3/3</code> <code>success=1</code> per DB; <code>uid=1000</code> confirmed in all 3 pods; <code>87/87</code> Maven tests passed</td>
+            </tr>
+            <tr>
+              <td><strong>Wave C</strong> <span class="badge b-gap-ok">DONE</span></td>
+              <td><code>IMP-03</code>, <code>IMP-05</code>, <code>IMP-07</code></td>
+              <td>Transactional Outbox + Kafka <code>.dlq</code> DLQ recovery, <code>15s</code> Caffeine read cache + eviction, live <code>otel-collector</code> ingestion</td>
+              <td><strong>PASS:</strong> <code>3,235</code> Outbox events <code>PUBLISHED</code> (<code>0</code> pending/failed); <code>44/44</code> E2E tests &amp; <code>3/3</code> k6 SLA runs passed</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeBtn');
+      const searchInput = document.getElementById('searchInput');
+      const chips = Array.from(document.querySelectorAll('.chip'));
+      const cards = Array.from(document.querySelectorAll('.imp-card'));
+      const emptyState = document.getElementById('emptyState');
+      let activeFilter = 'all';
+
+      themeBtn.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+      });
+
+      function applyFilters() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        let visible = 0;
+
+        cards.forEach(function (card) {
+          const prio = card.getAttribute('data-priority') || '';
+          const gap = card.getAttribute('data-gap') || '';
+          const text = (card.textContent + ' ' + (card.getAttribute('data-tags') || '')).toLowerCase();
+
+          let filterMatch = true;
+          if (activeFilter === 'p0' || activeFilter === 'p1' || activeFilter === 'p2') {
+            filterMatch = prio === activeFilter;
+          } else if (activeFilter === 'gap-aligned' || activeFilter === 'gap-missing' || activeFilter === 'gap-partial') {
+            filterMatch = gap.indexOf(activeFilter) !== -1;
+          }
+
+          const queryMatch = !q || text.indexOf(q) !== -1;
+          const show = filterMatch && queryMatch;
+          card.classList.toggle('hidden', !show);
+          if (show) visible++;
+        });
+
+        emptyState.style.display = visible === 0 ? 'block' : 'none';
+      }
+
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          chips.forEach(function (c) { c.classList.remove('active'); });
+          chip.classList.add('active');
+          activeFilter = chip.getAttribute('data-filter') || 'all';
+          applyFilters();
+        });
+      });
+
+      searchInput.addEventListener('input', applyFilters);
+
+      document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

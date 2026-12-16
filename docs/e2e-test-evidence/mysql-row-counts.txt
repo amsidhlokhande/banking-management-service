@@ -1,0 +1,9 @@
+﻿table_name	row_count
+account_db.bank_accounts	124
+account_db.customer_kyc	124
+account_db.account_transactions	2752
+loan_db.loan_application	2083
+loan_db.loan_repayment	4
+card_db.bank_cards	124
+card_db.card_transactions	2721
+

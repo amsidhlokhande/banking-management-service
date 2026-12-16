@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>account-service — Visual Architecture Portal</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-elev: #121933;
+      --bg-card: #161f3f;
+      --bg-code: #0a0f1f;
+      --border: #283566;
+      --text: #e8eefc;
+      --muted: #9aa8cc;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+    [data-theme="light"] {
+      --bg: #f4f7fb;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-code: #0f172a;
+      --border: #dbe3f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #7c3aed;
+      --shadow: 0 8px 24px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(11, 16, 32, 0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 10px 24px;
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    }
+    [data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.94); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 260px; max-width: 640px; }
+    .search-input {
+      width: 100%; padding: 10px 76px 10px 38px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+      font-size: 0.94rem; outline: none; transition: border-color .2s, box-shadow .2s;
+    }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .search-kbd {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      font-size: 0.74rem; color: var(--muted); border: 1px solid var(--border);
+      padding: 2px 6px; border-radius: 6px; background: var(--bg-card);
+    }
+    .search-results {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: var(--shadow); max-height: 420px; overflow-y: auto; display: none; z-index: 200;
+    }
+    .search-results.open { display: block; }
+    .search-item {
+      padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .search-item:hover { background: rgba(56,189,248,0.12); }
+    .search-item:last-child { border-bottom: none; }
+    .search-cat {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; padding: 2px 8px;
+      border-radius: 999px; background: rgba(56,189,248,0.15); color: var(--accent); white-space: nowrap;
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .btn {
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+      transition: all .15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border: none; }
+    .btn.active { border-color: var(--accent); background: rgba(56,189,248,0.18); color: var(--accent); }
+
+    .layout { display: grid; grid-template-columns: 240px 1fr; max-width: 1520px; margin: 0 auto; }
+    .sidebar {
+      position: sticky; top: 62px; height: calc(100vh - 62px); overflow-y: auto;
+      padding: 20px 14px; border-right: 1px solid var(--border);
+    }
+    .nav-link {
+      display: block; padding: 8px 12px; border-radius: 8px; color: var(--muted);
+      text-decoration: none; font-size: 0.88rem; font-weight: 500; margin-bottom: 4px;
+    }
+    .nav-link:hover, .nav-link.active { background: rgba(56,189,248,0.12); color: var(--accent); }
+    .main { padding: 28px 32px 72px; min-width: 0; }
+    section { margin-bottom: 44px; scroll-margin-top: 80px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    h1 { font-size: 2rem; margin: 0 0 8px; }
+    h2 { font-size: 1.38rem; margin: 0; display: flex; align-items: center; gap: 10px; }
+    .subtitle { color: var(--muted); margin: 0 0 18px; }
+
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; box-shadow: var(--shadow); transition: transform .15s, border-color .2s;
+    }
+    .flash-highlight { animation: flashRing 1.8s ease; }
+    @keyframes flashRing {
+      0%, 100% { box-shadow: var(--shadow); border-color: var(--border); }
+      25%, 65% { box-shadow: 0 0 0 4px rgba(56,189,248,0.55); border-color: var(--accent); }
+    }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.76rem;
+      font-weight: 600; border: 1px solid var(--border); margin: 2px 4px 2px 0;
+    }
+    .pill.get { background: rgba(34,197,94,0.14); color: #4ade80; border-color: rgba(34,197,94,0.4); }
+    .pill.post { background: rgba(56,189,248,0.14); color: #38bdf8; border-color: rgba(56,189,248,0.4); }
+    .pill.event { background: rgba(168,85,247,0.14); color: #c084fc; border-color: rgba(168,85,247,0.4); }
+
+    .stage-box {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; overflow: hidden; box-shadow: var(--shadow);
+    }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .svg-wrap { position: relative; width: 100%; overflow-x: auto; border-radius: 10px; background: var(--bg-code); border: 1px solid var(--border); }
+    #seqSvgWrap { overflow: visible; }
+    .logo-popover {
+      position: absolute; z-index: 60; width: min(390px, 86%); display: none;
+      background: var(--bg-elev); border: 1.5px solid var(--accent); border-radius: 12px;
+      padding: 12px 14px; box-shadow: 0 16px 40px rgba(0,0,0,0.62);
+    }
+    .logo-popover.open { display: block; }
+    .logo-popover pre { max-height: 150px; overflow: auto; font-size: 0.77rem; margin-top: 8px; }
+    svg { display: block; width: 100%; height: auto; }
+    .flow-line { stroke-dasharray: 7 7; animation: dashFlow 1.4s linear infinite; }
+    @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+    .node-box { cursor: pointer; transition: filter .2s; }
+    .node-box:hover { filter: drop-shadow(0 0 10px rgba(56,189,248,0.65)); }
+    .node-active rect { stroke: #38bdf8 !important; stroke-width: 3px !important; filter: drop-shadow(0 0 12px rgba(56,189,248,0.75)); }
+
+    .narrator { margin-top: 14px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
+    pre {
+      margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--bg-code); color: #e2e8f0;
+      border: 1px solid var(--border); overflow-x: auto; font-size: 0.82rem; font-family: "Fira Code", Consolas, monospace;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; background: rgba(255,255,255,0.02); }
+    .copy-btn { float: right; font-size: 0.75rem; padding: 3px 8px; }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .narrator { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span id="brandTitle">account-service</span>
+      <span class="brand-badge" id="brandStack">Java 21 • Spring Boot 3.3.5</span>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="globalSearch" class="search-input" type="text" placeholder="Search capabilities, sub-services, APIs, Kafka topics, tables, error codes..." autocomplete="off" />
+      <span class="search-kbd">Ctrl + K</span>
+      <div id="searchResults" class="search-results"></div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="themeToggle" title="Toggle Dark/Light">🌗 Theme</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebarNav"></aside>
+    <main class="main" id="mainContent"></main>
+  </div>
+
+  <script>
+    window.SERVICE_DATA = {
+      title: "account-service (:8081)",
+      stackBadge: "Java 21 + Spring Boot 3.3.5 + Kafka",
+      tagline: "Standalone Core Banking Account, KYC Lifecycle, Monetary Ledger & Dormancy Microservice",
+      summaryCards: [
+        { label: "Architecture", value: "Independent Microservice", sub: "Savings & Current Sub-Services (Zero Shared Code)" },
+        { label: "Database", value: "MySQL 8 (account_db)", sub: "Spring Data JPA + Auditing + H2 Test Mode" },
+        { label: "Messaging", value: "Apache Kafka (JSON)", sub: "Pub: account.events.v1 | Sub: loan & card events" },
+        { label: "Target SLA", value: "100 RPS | < 150ms P95", sub: "P99 < 250ms | Error Rate < 0.1%" }
+      ],
+      architecture: {
+        flows: ["all", "read", "write", "async"],
+        nodes: [
+          {
+            id: "client", label: "Clients & Sibling Services", sub: "Gateway, Loan & Card", x: 30, y: 120, w: 145, h: 64, color: "#1e293b",
+            role: "API Gateway & Ecosystem Consumers",
+            desc: "API gateways, customer portals, loan-service, and card-service calling account-service over HTTPS/REST.",
+            responsibilities: [
+              "Submits account opening, KYC verification, transactions, and dormancy requests.",
+              "Queries /validation before loan origination or card issuance.",
+              "Propagates X-Correlation-Id and W3C traceparent headers."
+            ],
+            receivesFrom: "Customers, loan-service, card-service",
+            deliversTo: "TraceabilityMdcFilter & AccountController",
+            businessValue: "Uniform omnichannel banking operations"
+          },
+          {
+            id: "edge", label: "TraceabilityMdcFilter", sub: "MDC + OTel Headers", x: 230, y: 120, w: 160, h: 64, color: "#1d4ed8",
+            role: "Observability & Correlation Guard",
+            desc: "Enforces end-to-end correlationId, traceId, and latency tracking across every HTTP request.",
+            responsibilities: [
+              "Resolves or generates X-Correlation-Id and captures Micrometer OTel traceId/spanId.",
+              "Injects X-Correlation-Id and X-Trace-Id onto HTTP responses before body commit.",
+              "Records executionTimeMs and clears MDC safely after completion."
+            ],
+            receivesFrom: "Inbound HTTP requests",
+            deliversTo: "AccountController (/api/v1/accounts)",
+            businessValue: "Zero blind spots during incident triage"
+          },
+          {
+            id: "app", label: "AccountServiceImpl", sub: "Savings & Current Sub-Services", x: 455, y: 120, w: 185, h: 64, color: "#0f766e",
+            role: "Domain & Sub-Service Policy Engine",
+            desc: "Coordinates KYC uniqueness, Savings/Current policy validation, BigDecimal ledger math, and async enrichment.",
+            responsibilities: [
+              "Delegates product limits to SavingsAccountSubService and CurrentAccountSubService.",
+              "Enforces PII masking via PiiMaskingUtil before structured logging.",
+              "Runs parallel transaction enrichment using tracedAsyncExecutor."
+            ],
+            receivesFrom: "AccountController & LoanAndCardEventConsumer",
+            deliversTo: "JPA Repositories & AccountEventProducer",
+            businessValue: "Accurate monetary math and clean product isolation"
+          },
+          {
+            id: "async", label: "Async OTel Pool", sub: "ContextPropagatingTaskDecorator", x: 470, y: 20, w: 155, h: 56, color: "#b91c1c",
+            role: "Trace-Preserving Parallel Executor",
+            desc: "Executes CompletableFuture lookups while preserving OpenTelemetry TraceContext and SLF4J MDC.",
+            responsibilities: [
+              "Fetches top-10 recent transactions concurrently with account lookup.",
+              "Prevents traceId and correlationId loss across worker threads."
+            ],
+            receivesFrom: "AccountServiceImpl.getAccountDetails",
+            deliversTo: "Enriched AccountSummaryResponse",
+            businessValue: "Faster account reads with unbroken trace trees"
+          },
+          {
+            id: "db", label: "MySQL 8 (account_db)", sub: "Accounts, KYC & Ledger", x: 705, y: 40, w: 160, h: 64, color: "#4338ca",
+            role: "Authoritative Banking Ledger",
+            desc: "Stores BankAccount, CustomerKyc, and immutable AccountTransaction records with JPA auditing.",
+            responsibilities: [
+              "Persists optimistic-locked balances and BigDecimal ledger entries.",
+              "Tracks createdAt, updatedAt, createdBy, updatedBy automatically."
+            ],
+            receivesFrom: "BankAccountRepository, CustomerKycRepository, AccountTransactionRepository",
+            deliversTo: "Consistent balances and transaction history",
+            businessValue: "ACID compliance and full financial audit trail"
+          },
+          {
+            id: "broker", label: "Apache Kafka", sub: "account/loan/card.events.v1", x: 705, y: 195, w: 160, h: 64, color: "#7e22ce",
+            role: "Decoupled JSON Event Backbone",
+            desc: "Streams JSON domain events with zero Java class-name coupling and Micrometer observation headers.",
+            responsibilities: [
+              "Publishes ACCOUNT_CREATED, KYC_UPDATED, ACCOUNT_STATUS_CHANGED to account.events.v1.",
+              "Consumes LOAN_DISBURSED, EMI_PAID, and CARD_TXN_AUTHORIZED safely."
+            ],
+            receivesFrom: "AccountEventProducer, loan-service, card-service",
+            deliversTo: "LoanAndCardEventConsumer & external subscribers",
+            businessValue: "Real-time cross-service synchronization without tight coupling"
+          }
+        ],
+        edges: [
+          { from: "client", to: "edge", label: "HTTPS + Correlation ID", flow: "read", color: "#38bdf8" },
+          { from: "edge", to: "app", label: "Validated DTO", flow: "write", color: "#22c55e" },
+          { from: "app", to: "async", label: "CompletableFuture", flow: "read", color: "#f43f5e" },
+          { from: "app", to: "db", label: "JPA / BigDecimal", flow: "write", color: "#818cf8" },
+          { from: "app", to: "broker", label: "account.events.v1", flow: "async", color: "#c084fc" },
+          { from: "broker", to: "app", label: "loan/card.events.v1", flow: "async", color: "#f59e0b" }
+        ]
+      },
+      sequences: [
+        {
+          id: "open-account",
+          name: "1. Open Account + KYC + Kafka Event",
+          participants: ["Channel", "MDC Filter", "Controller", "AccountService", "Policy SubService", "MySQL", "Kafka"],
+          steps: [
+            { from: 0, to: 1, kind: "REQ", label: "POST /api/v1/accounts", file: "TraceabilityMdcFilter.java", story: "Caller submits SAVINGS account opening request; filter binds correlationId and traceId.", payload: "{ \"accountType\": \"SAVINGS\", \"initialDeposit\": 5000.00 }" },
+            { from: 1, to: 2, kind: "REQ", label: "Validate Bean Constraints", file: "AccountController.java", story: "Controller validates PAN, Aadhaar, email, phone, and DOB.", payload: "CreateAccountRequest (@Valid passed)" },
+            { from: 2, to: 3, kind: "REQ", label: "Check PAN & Email Uniqueness", file: "AccountServiceImpl.java", story: "Service confirms no duplicate PAN or email exists in customer_kyc.", payload: "existsByPanNumberIgnoreCase=false" },
+            { from: 3, to: 4, kind: "REQ", label: "Validate Opening Deposit", file: "SavingsAccountSubService.java", story: "Savings policy verifies opening deposit >= 1000.00 and sets 0.00 overdraft.", payload: "minBalance=1000.00, overdraft=0.00" },
+            { from: 3, to: 5, kind: "REQ", label: "Persist Account, KYC & Opening Txn", file: "BankAccountRepository.java", story: "Saves BankAccount, CustomerKyc, and initial CREDIT AccountTransaction.", payload: "ACC***, CUST-***, TXN-OPEN-***" },
+            { from: 5, to: 3, kind: "RES", label: "Committed Entities", file: "JpaAuditingConfig.java", story: "MySQL commits records with createdAt/updatedAt audit timestamps.", payload: "COMMIT OK" },
+            { from: 3, to: 6, kind: "EVT", label: "Publish ACCOUNT_CREATED", file: "AccountEventProducer.java", story: "Emits decoupled JSON AccountDomainEvent to account.events.v1 with X-Correlation-Id.", payload: "{ \"eventType\": \"ACCOUNT_CREATED\", \"accountStatus\": \"ACTIVE\" }" },
+            { from: 2, to: 0, kind: "RES", label: "201 Created (Masked PII)", file: "PiiMaskingUtil.java", story: "Returns masked PAN, Aadhaar, email, and phone inside ApiResponse.", payload: "{ \"status\": 201, \"maskedPan\": \"FG*****78K\" }" }
+          ]
+        },
+        {
+          id: "async-read",
+          name: "2. Parallel Account & Txn Enrichment",
+          participants: ["Caller", "MDC Filter", "AccountService", "tracedAsyncExecutor", "MySQL"],
+          steps: [
+            { from: 0, to: 1, kind: "REQ", label: "GET /api/v1/accounts/{acct}", file: "TraceabilityMdcFilter.java", story: "Filter initializes correlationId and traceId in MDC.", payload: "GET /api/v1/accounts/ACC..." },
+            { from: 1, to: 2, kind: "REQ", label: "getAccountDetails()", file: "AccountServiceImpl.java", story: "Orchestrates parallel CompletableFuture lookups.", payload: "accountNumber=ACC..." },
+            { from: 2, to: 3, kind: "REQ", label: "supplyAsync() with OTel+MDC", file: "AsyncAndTracingConfig.java", story: "ContextPropagatingTaskDecorator carries traceId and correlationId to worker threads.", payload: "Thread: traced-async-1, traceId preserved" },
+            { from: 3, to: 4, kind: "REQ", label: "Parallel Account + Top-10 Txns", file: "AccountTransactionRepository.java", story: "Fetches BankAccount+KYC and top 10 recent transactions concurrently.", payload: "SELECT bank_accounts + account_transactions" },
+            { from: 4, to: 2, kind: "RES", label: "Joined Results", file: "AccountSummaryResponse.java", story: "Combines account profile and recent transaction history.", payload: "AccountSummaryResponse (masked PII)" },
+            { from: 2, to: 0, kind: "RES", label: "200 OK + X-Trace-Id", file: "AccountController.java", story: "Returns uniform ApiResponse with correlation and trace headers.", payload: "{ \"status\": 200, \"recentTransactions\": [...] }" }
+          ]
+        }
+      ],
+      dataFlows: [
+        { stage: "1. HTTP Edge", title: "Traceability Filter", file: "TraceabilityMdcFilter", before: "Raw HTTP Request", after: "MDC + X-Correlation-Id + X-Trace-Id" },
+        { stage: "2. API Gate", title: "DTO Bean Validation", file: "AccountController", before: "JSON Request Body", after: "Validated Java Record" },
+        { stage: "3. Policy Sub-Service", title: "Savings / Current Rules", file: "AccountTypePolicySubService", before: "Raw Monetary Amount", after: "HALF_UP Validated Balance" },
+        { stage: "4. Persistence", title: "MySQL Ledger & KYC", file: "Spring Data JPA", before: "Domain Mutation", after: "Audited Account + Txn Row" },
+        { stage: "5. Kafka Bus", title: "Decoupled JSON Event", file: "AccountEventProducer", before: "Account State Change", after: "account.events.v1 JSON + Trace" }
+      ],
+      endpoints: [
+        { method: "POST", path: "/api/v1/accounts", summary: "Create SAVINGS or CURRENT account with full KYC validation", file: "AccountController.java", curl: "curl -X POST http://localhost:8081/api/v1/accounts -H 'Content-Type: application/json' -d '{\"accountType\":\"SAVINGS\",\"fullName\":\"Priya Nair\",\"email\":\"priya.nair@example.com\",\"phone\":\"+919876543210\",\"dateOfBirth\":\"1994-08-15\",\"panNumber\":\"FGHIJ5678K\",\"aadhaarNumber\":\"987654321098\",\"address\":\"HSR Layout, Bengaluru\",\"initialDeposit\":5000.00}'", response: "{ \"status\": 201, \"message\": \"Account opened successfully\" }" },
+        { method: "PUT", path: "/api/v1/accounts/{accountNumber}/kyc", summary: "Update customer KYC contact details and verification status", file: "AccountController.java", curl: "curl -X PUT http://localhost:8081/api/v1/accounts/ACC123456789012/kyc -H 'Content-Type: application/json' -d '{\"email\":\"priya.nair@example.com\",\"phone\":\"+919876543210\",\"address\":\"Koramangala\",\"kycStatus\":\"VERIFIED\"}'", response: "{ \"status\": 200, \"data\": { \"kycStatus\": \"VERIFIED\" } }" },
+        { method: "POST", path: "/api/v1/accounts/{accountNumber}/transactions", summary: "Execute CREDIT or DEBIT transaction with Savings/Current rules", file: "AccountController.java", curl: "curl -X POST http://localhost:8081/api/v1/accounts/ACC123456789012/transactions -H 'Content-Type: application/json' -d '{\"txnType\":\"CREDIT\",\"amount\":2000.00,\"description\":\"Salary deposit\"}'", response: "{ \"status\": 201, \"data\": { \"balanceAfter\": 7000.00 } }" },
+        { method: "PATCH", path: "/api/v1/accounts/{accountNumber}/dormancy", summary: "Mark account DORMANT/INACTIVE or reactivate DORMANT to ACTIVE (requires VERIFIED KYC)", file: "AccountController.java", curl: "curl -X PATCH http://localhost:8081/api/v1/accounts/ACC123456789012/dormancy -H 'Content-Type: application/json' -d '{\"targetStatus\":\"DORMANT\",\"reason\":\"Inactivity\"}'", response: "{ \"status\": 200, \"data\": { \"status\": \"DORMANT\" } }" },
+        { method: "POST", path: "/api/v1/accounts/dormancy/sweep?inactiveDays=180", summary: "Sweep inactive ACTIVE accounts older than threshold into DORMANT", file: "AccountController.java", curl: "curl -X POST 'http://localhost:8081/api/v1/accounts/dormancy/sweep?inactiveDays=180'", response: "{ \"status\": 200, \"data\": { \"sweptCount\": 0 } }" },
+        { method: "GET", path: "/api/v1/accounts/{accountNumber}", summary: "Get account, masked KYC, and async-enriched recent transactions", file: "AccountController.java", curl: "curl -s http://localhost:8081/api/v1/accounts/ACC123456789012", response: "{ \"status\": 200, \"data\": { \"maskedPan\": \"FG*****78K\" } }" },
+        { method: "GET", path: "/api/v1/accounts?page=0&size=20", summary: "Paginated account listing with optional status filter", file: "AccountController.java", curl: "curl -s 'http://localhost:8081/api/v1/accounts?page=0&size=20'", response: "{ \"status\": 200, \"data\": { \"totalElements\": 1 } }" },
+        { method: "GET", path: "/api/v1/accounts/{accountNumber}/validation", summary: "Inter-service eligibility contract for loan-service and card-service", file: "AccountController.java", curl: "curl -s http://localhost:8081/api/v1/accounts/ACC123456789012/validation", response: "{ \"status\": 200, \"data\": { \"eligibleForLoan\": true, \"eligibleForCard\": true } }" }
+      ],
+      events: [
+        { topic: "account.events.v1", key: "accountNumber", producer: "AccountEventProducer", consumer: "loan-service / card-service / audit", dlq: "N/A (JSON String)", schema: "{ \"eventId\": \"uuid\", \"eventType\": \"ACCOUNT_CREATED|KYC_UPDATED|ACCOUNT_STATUS_CHANGED\", \"accountNumber\": \"ACC...\", \"accountStatus\": \"ACTIVE\", \"kycStatus\": \"VERIFIED\" }" },
+        { topic: "loan.events.v1", key: "accountNumber", producer: "loan-service", consumer: "LoanAndCardEventConsumer", dlq: "N/A (JSON String)", schema: "{ \"eventId\": \"uuid\", \"eventType\": \"LOAN_DISBURSED|EMI_PAID\", \"accountNumber\": \"ACC...\", \"loanNumber\": \"LN-9001\", \"amount\": 25000.00 }" },
+        { topic: "card.events.v1", key: "accountNumber", producer: "card-service", consumer: "LoanAndCardEventConsumer", dlq: "N/A (JSON String)", schema: "{ \"eventId\": \"uuid\", \"eventType\": \"CARD_TXN_AUTHORIZED\", \"accountNumber\": \"ACC...\", \"cardType\": \"DEBIT\", \"amount\": 1200.50 }" }
+      ],
+      tables: [
+        { name: "bank_accounts", purpose: "Authoritative account balances, product limits, and dormancy state", columns: ["id (PK)", "account_number (UK)", "account_type", "status", "balance", "minimum_balance", "overdraft_limit", "currency", "last_activity_at", "dormant_reason", "version"] },
+        { name: "customer_kyc", purpose: "Customer identity, masked/verified KYC profile linked 1:1 with account", columns: ["id (PK)", "account_id (FK)", "customer_id (UK)", "full_name", "email (UK)", "phone", "date_of_birth", "pan_number (UK)", "aadhaar_number", "address", "kyc_status", "kyc_verified_at"] },
+        { name: "account_transactions", purpose: "Immutable credit/debit ledger entries across API, LOAN_EVENT, and CARD_EVENT", columns: ["id (PK)", "transaction_ref (UK)", "account_number", "txn_type", "amount", "balance_after", "channel", "description", "txn_timestamp"] }
+      ],
+      errors: [
+        { code: "ERR_ACCOUNT_NOT_FOUND", status: 404, en: "Account not found for accountNumber", hint: "Verify the accountNumber and retry." },
+        { code: "ERR_DUPLICATE_ACCOUNT_KYC", status: 409, en: "PAN or email already exists", hint: "Use unique PAN and email." },
+        { code: "ERR_ACCOUNT_DORMANT_OR_INACTIVE", status: 422, en: "Account is not ACTIVE", hint: "Reactivate account after KYC verification." },
+        { code: "ERR_INSUFFICIENT_FUNDS", status: 422, en: "Minimum balance or overdraft limit exceeded", hint: "Reduce debit amount or deposit funds." },
+        { code: "ERR_INVALID_KYC_OR_STATE_TRANSITION", status: 400, en: "Invalid deposit, state change, or unverified KYC reactivation", hint: "Complete KYC verification first." },
+        { code: "ERR_VALIDATION_FAILED", status: 400, en: "Request validation failed", hint: "Check validationErrors and retry." }
+      ],
+      configs: [
+        { key: "SERVER_PORT", defaultVal: "8081", desc: "HTTP port for account-service" },
+        { key: "SPRING_PROFILES_ACTIVE", defaultVal: "dev", desc: "Runtime profile (dev, uat, prod, test, k8s, gcloud)" },
+        { key: "DB_URL", defaultVal: "jdbc:mysql://localhost:3306/account_db", desc: "MySQL 8 connection string" },
+        { key: "KAFKA_BOOTSTRAP_SERVERS", defaultVal: "localhost:9092", desc: "Apache Kafka bootstrap servers" },
+        { key: "JIB_SKIP", defaultVal: "false", desc: "Set true to bypass Google Jib container build" },
+        { key: "scripts/run-local.ps1", defaultVal: ".\\scripts\\run-local.ps1", desc: "Runs service locally on Windows with dev profile" },
+        { key: "scripts/k6-account-service-load-test.js", defaultVal: "k6 run scripts/k6-account-service-load-test.js", desc: "Grafana k6 SLA verification harness (100 RPS)" }
+      ],
+      performance: {
+        summary: [
+          { metric: "Target Throughput", value: "100 RPS", target: "100 RPS", status: "Charter SLA" },
+          { metric: "P95 Latency", value: "< 150 ms", target: "< 150 ms", status: "Charter SLA" },
+          { metric: "P99 Latency", value: "< 250 ms", target: "< 250 ms", status: "Charter SLA" },
+          { metric: "Error Rate", value: "< 0.1%", target: "< 0.1%", status: "Charter SLA" }
+        ],
+        hops: []
+      }
+    };
+  </script>
+
+  <script>
+    (function () {
+      const D = window.SERVICE_DATA;
+      const $ = (s, r = document) => r.querySelector(s);
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+
+      $("#brandTitle").textContent = D.title;
+      $("#brandStack").textContent = D.stackBadge;
+      document.title = `${D.title} — Visual Architecture Portal`;
+
+      const sections = [
+        { id: "overview", label: "🏠 Overview" },
+        { id: "block-diagram", label: "🧱 Animated Block Diagram" },
+        { id: "sequence-movie", label: "🎬 Sequence Movie Player" },
+        { id: "data-flow", label: "🌊 Animated Data Flow" },
+        { id: "apis", label: "🔌 Business APIs" },
+        { id: "events", label: "📨 Event Streams" },
+        { id: "database", label: "🗄️ Data Ledgers" },
+        { id: "errors", label: "⚠️ Customer Care Matrix" },
+        { id: "ops", label: "🚀 Operational Controls" },
+        { id: "perf", label: "⚡ SLA Commitments" }
+      ];
+
+      $("#sidebarNav").innerHTML = sections.map(s => `<a class="nav-link" href="#${s.id}">${s.label}</a>`).join("");
+
+      $("#mainContent").innerHTML = `
+        <section id="overview">
+          <h1>${esc(D.title)}</h1>
+          <p class="subtitle">${esc(D.tagline)}</p>
+          <div class="grid grid-3">
+            ${D.summaryCards.map(c => `<div class="card"><div style="color:var(--muted);font-size:.8rem">${esc(c.label)}</div><div style="font-size:1.25rem;font-weight:700;margin:4px 0">${esc(c.value)}</div><div style="color:var(--muted);font-size:.82rem">${esc(c.sub)}</div></div>`).join("")}
+          </div>
+        </section>
+
+        <section id="block-diagram">
+          <div class="section-head">
+            <h2>🧱 Animated Block & Topology Diagram</h2>
+            <div class="controls" id="flowFilters"></div>
+          </div>
+          <div class="stage-box">
+            <div class="svg-wrap"><svg id="topoSvg" viewBox="0 0 900 290"></svg></div>
+            <div id="nodeInspector" class="card" style="margin-top:14px">Click any component above to view its business role, key responsibilities, data interactions, and reliability guarantees.</div>
+          </div>
+        </section>
+
+        <section id="sequence-movie">
+          <div class="section-head">
+            <h2>🎬 Animated Sequence Diagram</h2>
+            <div class="controls" id="seqScenarios"></div>
+          </div>
+          <div class="stage-box">
+            <div class="controls">
+              <button class="btn primary" id="seqPlayBtn">▶ Play Movie</button>
+              <button class="btn" id="seqPrevBtn">⏮ Prev</button>
+              <button class="btn" id="seqNextBtn">⏭ Next</button>
+              <button class="btn" id="seqResetBtn">↺ Reset</button>
+              <button class="btn active" id="seqLoopBtn" title="Continuous Loop">🔁 Loop: ON</button>
+              <select id="seqIcon" class="btn" title="Choose moving request badge">
+                <option value="carrier" selected>🔹 Micro Request Pill</option>
+                <option value="envelope">✉️ Micro Envelope</option>
+                <option value="packet">💎 Micro Data Packet</option>
+              </select>
+              <select id="seqSpeed" class="btn" title="Animation speed">
+                <option value="7000,2800">0.5x Ultra Slow</option>
+                <option value="4500,2000" selected>1x Gentle Glide</option>
+                <option value="2500,1200">1.5x Steady</option>
+                <option value="1100,600">2.5x Fast</option>
+              </select>
+              <span id="seqStatus" class="pill" style="margin-left:auto">📨 Ready</span>
+              <span id="seqCounter" style="color:var(--muted);font-size:.86rem">Step 0 / 0</span>
+            </div>
+            <div class="svg-wrap" id="seqSvgWrap">
+              <svg id="seqSvg" viewBox="0 0 920 340"></svg>
+              <div id="seqLogoPopover" class="logo-popover"></div>
+            </div>
+            <div class="narrator">
+              <div class="card" id="seqStory">Press <b>▶ Play</b> or <b>⏭ Next</b> to watch the request flow step-by-step.</div>
+              <div class="card"><div style="font-size:.8rem;color:var(--muted);margin-bottom:6px">Live Payload / Trace Inspector</div><pre id="seqPayload">{}</pre></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="data-flow">
+          <div class="section-head"><h2>🌊 Animated Data Flow Pipeline (DFD)</h2></div>
+          <div class="stage-box">
+            <div class="svg-wrap"><svg id="dfdSvg" viewBox="0 0 920 170"></svg></div>
+            <div id="dfdInspector" class="card" style="margin-top:14px">Click any transformation stage to inspect Before ➔ After payload state.</div>
+          </div>
+        </section>
+
+        <section id="apis">
+          <div class="section-head"><h2>🔌 Business Capabilities & API Catalog</h2></div>
+          <div class="grid" id="apiCards"></div>
+        </section>
+
+        <section id="events">
+          <div class="section-head"><h2>📨 Real-Time Event Streams</h2></div>
+          <div class="grid grid-2" id="eventCards"></div>
+        </section>
+
+        <section id="database">
+          <div class="section-head"><h2>🗄️ Data Ledgers & Entities</h2></div>
+          <div class="grid grid-2" id="tableCards"></div>
+        </section>
+
+        <section id="errors">
+          <div class="section-head"><h2>⚠️ Customer Care & Error Catalog Matrix</h2></div>
+          <div class="card" style="overflow-x:auto"><table id="errorTable"></table></div>
+        </section>
+
+        <section id="ops">
+          <div class="section-head"><h2>🚀 Operational Readiness & Controls</h2></div>
+          <div class="card" style="overflow-x:auto"><table id="configTable"></table></div>
+        </section>
+
+        <section id="perf">
+          <div class="section-head"><h2>⚡ Platform Capacity & SLA Commitments</h2></div>
+          <div class="grid grid-2" id="perfGrid"></div>
+        </section>
+      `;
+
+      $("#apiCards").innerHTML = D.endpoints.map((e, i) => `
+        <div class="card" id="api-${i}">
+          <div><span class="pill ${e.method.toLowerCase() === 'get' ? 'get' : 'post'}">${esc(e.method)}</span> <code>${esc(e.path)}</code>
+            <button class="btn copy-btn" data-copy="${esc(e.curl)}">Copy cURL</button>
+          </div>
+          <p style="margin:8px 0;color:var(--muted)">${esc(e.summary)} • <code>${esc(e.file)}</code></p>
+          <div class="grid grid-2">
+            <div><div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">cURL Command</div><pre>${esc(e.curl)}</pre></div>
+            <div><div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">Sample Response</div><pre>${esc(e.response)}</pre></div>
+          </div>
+        </div>`).join("");
+
+      $("#eventCards").innerHTML = D.events.map((ev, i) => `
+        <div class="card" id="evt-${i}">
+          <span class="pill event">TOPIC</span> <b><code>${esc(ev.topic)}</code></b>
+          <p style="color:var(--muted);font-size:.86rem">Key: <code>${esc(ev.key)}</code> | Producer: <code>${esc(ev.producer)}</code> | Consumer: <code>${esc(ev.consumer)}</code></p>
+          <pre>${esc(ev.schema)}</pre>
+        </div>`).join("");
+
+      $("#tableCards").innerHTML = D.tables.map((t, i) => `
+        <div class="card" id="tbl-${i}">
+          <b>🗄️ <code>${esc(t.name)}</code></b>
+          <p style="color:var(--muted);font-size:.86rem">${esc(t.purpose)}</p>
+          <div>${t.columns.map(c => `<span class="pill">${esc(c)}</span>`).join("")}</div>
+        </div>`).join("");
+
+      $("#errorTable").innerHTML = `<thead><tr><th>Code</th><th>HTTP</th><th>Message</th><th>Hint</th></tr></thead><tbody>` +
+        D.errors.map((er, i) => `<tr id="err-${i}"><td><code>${esc(er.code)}</code></td><td>${esc(er.status)}</td><td>${esc(er.en)}</td><td style="color:var(--muted)">${esc(er.hint || "")}</td></tr>`).join("") + `</tbody>`;
+
+      $("#configTable").innerHTML = `<thead><tr><th>Variable / Script</th><th>Default / Command</th><th>Purpose</th></tr></thead><tbody>` +
+        D.configs.map((cfg, i) => `<tr id="cfg-${i}"><td><code>${esc(cfg.key)}</code></td><td><code>${esc(cfg.defaultVal)}</code></td><td>${esc(cfg.desc)}</td></tr>`).join("") + `</tbody>`;
+
+      $("#perfGrid").innerHTML = D.performance.summary.map(p => `
+        <div class="card"><div style="color:var(--muted);font-size:.82rem">${esc(p.metric)}</div>
+        <div style="font-size:1.35rem;font-weight:700">${esc(p.value)}</div>
+        <div style="color:var(--muted);font-size:.82rem">Target: ${esc(p.target)} • ${esc(p.status)}</div></div>`).join("");
+
+      document.addEventListener("click", e => {
+        const b = e.target.closest("[data-copy]");
+        if (!b) return;
+        navigator.clipboard?.writeText(b.getAttribute("data-copy"));
+        const old = b.textContent; b.textContent = "Copied!"; setTimeout(() => b.textContent = old, 1200);
+      });
+
+      $("#themeToggle").onclick = () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+      };
+
+      let activeFlow = "all";
+      const flowNames = { all: "All Flows", read: "Read Path", write: "Write + Ledger", async: "Async Events" };
+      $("#flowFilters").innerHTML = D.architecture.flows.map(f =>
+        `<button class="btn ${f === 'all' ? 'active' : ''}" data-flow="${f}">${flowNames[f] || f}</button>`).join("");
+      $("#flowFilters").onclick = e => {
+        const btn = e.target.closest("[data-flow]");
+        if (!btn) return;
+        activeFlow = btn.dataset.flow;
+        document.querySelectorAll("#flowFilters .btn").forEach(b => b.classList.toggle("active", b === btn));
+        renderTopology();
+      };
+
+      let topoAnimId = null;
+      function renderTopology() {
+        if (topoAnimId) cancelAnimationFrame(topoAnimId);
+        const svg = $("#topoSvg");
+        const nodes = Object.fromEntries(D.architecture.nodes.map(n => [n.id, n]));
+        const visibleEdges = D.architecture.edges.filter(ed => activeFlow === "all" || ed.flow === activeFlow);
+
+        let pathsHtml = "", labelsHtml = "";
+        visibleEdges.forEach((ed, idx) => {
+          const a = nodes[ed.from], b = nodes[ed.to];
+          const x1 = a.x + a.w / 2, y1 = a.y + a.h / 2, x2 = b.x + b.w / 2, y2 = b.y + b.h / 2;
+          const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2 - (idx % 2 === 0 ? 18 : -18);
+          const d = `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
+          pathsHtml += `<path id="edge-${idx}" d="${d}" fill="none" stroke="${ed.color}" stroke-opacity="0.45" stroke-width="2.4" class="flow-line"/>`;
+          pathsHtml += `<circle id="pkt-${idx}" r="5" fill="${ed.color}" style="filter:drop-shadow(0 0 6px ${ed.color})"></circle>`;
+          labelsHtml += `<text x="${cx}" y="${cy - 6}" fill="#cbd5e1" font-size="11" text-anchor="middle">${esc(ed.label)}</text>`;
+        });
+
+        const nodesHtml = D.architecture.nodes.map(n => `
+          <g class="node-box" data-node="${esc(n.id)}" transform="translate(${n.x},${n.y})">
+            <rect width="${n.w}" height="${n.h}" rx="12" fill="${n.color}" stroke="#64748b" stroke-width="1.5"/>
+            <text x="${n.w/2}" y="27" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">${esc(n.label)}</text>
+            <text x="${n.w/2}" y="46" fill="#e2e8f0" font-size="11" text-anchor="middle">${esc(n.sub)}</text>
+          </g>`).join("");
+
+        svg.innerHTML = pathsHtml + labelsHtml + nodesHtml;
+        svg.querySelectorAll("[data-node]").forEach(g => {
+          g.onclick = () => {
+            const n = nodes[g.dataset.node];
+            svg.querySelectorAll("[data-node]").forEach(x => x.classList.remove("node-active"));
+            g.classList.add("node-active");
+            const respList = (n.responsibilities || []).map(r => `<li style="margin:4px 0">${esc(r)}</li>`).join("");
+            $("#nodeInspector").innerHTML = `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+                <div>
+                  <span style="font-size:1.08rem;font-weight:700">${esc(n.label)}</span>
+                  <span class="pill" style="margin-left:8px;background:rgba(56,189,248,0.14);color:var(--accent);border-color:rgba(56,189,248,0.4)">${esc(n.role || n.sub)}</span>
+                </div>
+                <span class="pill get">✅ ${esc(n.businessValue || "Production Core Component")}</span>
+              </div>
+              <p style="margin:0 0 12px;color:var(--text)">${esc(n.desc)}</p>
+              <div class="grid grid-2">
+                <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:10px;padding:12px">
+                  <div style="font-size:.82rem;font-weight:700;color:var(--accent);margin-bottom:6px">WHAT THIS COMPONENT DOES</div>
+                  <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:.87rem">${respList}</ul>
+                </div>
+                <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:.87rem">
+                  <div style="font-size:.82rem;font-weight:700;color:var(--accent);margin-bottom:8px">ECOSYSTEM INTERACTIONS</div>
+                  <div style="margin-bottom:8px"><b>Receives From:</b> <span style="color:var(--muted)">${esc(n.receivesFrom || "Upstream callers")}</span></div>
+                  <div style="margin-bottom:8px"><b>Delivers To:</b> <span style="color:var(--muted)">${esc(n.deliversTo || "Downstream services")}</span></div>
+                  <div><b>Business Impact:</b> <span style="color:#4ade80">${esc(n.businessValue || "")}</span></div>
+                </div>
+              </div>`;
+          };
+        });
+        const firstNode = svg.querySelector('[data-node="app"]') || svg.querySelector('[data-node]');
+        if (firstNode) firstNode.onclick();
+
+        const start = performance.now();
+        function tick(now) {
+          const t = (now - start) / 6500;
+          visibleEdges.forEach((_, idx) => {
+            const p = svg.querySelector(`#edge-${idx}`), c = svg.querySelector(`#pkt-${idx}`);
+            if (!p || !c) return;
+            const len = p.getTotalLength();
+            const pt = p.getPointAtLength(((t + idx * 0.23) % 1) * len);
+            c.setAttribute("cx", pt.x); c.setAttribute("cy", pt.y);
+          });
+          topoAnimId = requestAnimationFrame(tick);
+        }
+        topoAnimId = requestAnimationFrame(tick);
+      }
+      renderTopology();
+
+      let curSeqIdx = 0, curStep = -1, isSeqPlaying = false, seqLoop = true, seqStepTimer = null, seqAnimId = null;
+      $("#seqScenarios").innerHTML = D.sequences.map((s, i) =>
+        `<button class="btn ${i === 0 ? 'active' : ''}" data-seq="${i}">${esc(s.name)}</button>`).join("");
+      $("#seqScenarios").onclick = e => {
+        const b = e.target.closest("[data-seq]"); if (!b) return;
+        curSeqIdx = Number(b.dataset.seq); curStep = -1; stopSeq();
+        document.querySelectorAll("#seqScenarios .btn").forEach(x => x.classList.toggle("active", x === b));
+        renderSequence();
+      };
+
+      function getSpeedTiming() {
+        const parts = String($("#seqSpeed").value || "4500,2000").split(",").map(Number);
+        return { glideMs: parts[0] || 4500, processMs: parts[1] || 2000 };
+      }
+
+      function getStepKind(st) {
+        if (st.to < st.from) return "RES";
+        if (st.kind === "EVT") return "EVT";
+        return "REQ";
+      }
+
+      const LEG_PALETTES = {
+        REQ: [
+          { main: "#38bdf8", dark: "#075985", tag: "REQ" },
+          { main: "#818cf8", dark: "#312e81", tag: "REQ" },
+          { main: "#f59e0b", dark: "#78350f", tag: "REQ" }
+        ],
+        RES: [
+          { main: "#10b981", dark: "#065f46", tag: "RES" },
+          { main: "#4ade80", dark: "#14532d", tag: "RES" }
+        ],
+        EVT: [
+          { main: "#a855f7", dark: "#581c87", tag: "EVT" }
+        ]
+      };
+
+      function getPalette(kind, stepIdx = 0) {
+        const list = LEG_PALETTES[kind] || LEG_PALETTES.REQ;
+        return list[Math.max(0, stepIdx) % list.length];
+      }
+
+      function getTravelerShape(iconType, kind, stepIdx = 0) {
+        const palette = getPalette(kind, stepIdx);
+        const wake = `<g id="travelerWake"><polygon points="-28,-1.5 -13,-4.5 -13,4.5 -28,1.5" fill="${palette.main}" opacity="0.32"/></g>`;
+        if (iconType === "packet") {
+          return `${wake}<g id="travelerBody"><polygon points="0,-7 8,0 0,7 -8,0" fill="${palette.dark}" stroke="${palette.main}" stroke-width="1.4"/><circle cx="0" cy="0" r="2.2" fill="#f8fafc"/></g>`;
+        }
+        if (iconType === "envelope") {
+          return `${wake}<g id="travelerBody"><rect x="-11" y="-6.5" width="22" height="13" rx="3" fill="${palette.dark}" stroke="${palette.main}" stroke-width="1.3"/><text x="0" y="3" fill="${palette.main}" font-size="5" font-weight="800" text-anchor="middle">${palette.tag}</text></g>`;
+        }
+        return `${wake}<g id="travelerBody"><rect x="-13" y="-6" width="26" height="12" rx="6" fill="${palette.dark}" stroke="${palette.main}" stroke-width="1.45"/><text x="0" y="2.2" fill="#f8fafc" font-size="6.4" font-weight="800" text-anchor="middle">${palette.tag}</text></g>`;
+      }
+
+      function renderSequence() {
+        const seq = D.sequences[curSeqIdx], svg = $("#seqSvg");
+        const cols = seq.participants.length, w = 920, pad = 75;
+        const stepX = (w - pad * 2) / Math.max(1, cols - 1);
+        const xs = seq.participants.map((_, i) => pad + i * stepX);
+        const rowH = 46, topY = 58, h = Math.max(300, topY + (seq.steps.length + 1) * rowH + 28);
+        svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+        const logoPal = curStep >= 0 ? getPalette(getStepKind(seq.steps[curStep]), curStep) : getPalette("REQ", 0);
+        let html = seq.participants.map((p, i) => {
+          const active = curStep >= 0 && (seq.steps[curStep].from === i || seq.steps[curStep].to === i);
+          const isTarget = curStep >= 0 && seq.steps[curStep].to === i;
+          return `
+            <line x1="${xs[i]}" y1="46" x2="${xs[i]}" y2="${h - 14}" stroke="${active ? '#38bdf8' : '#334155'}" stroke-width="${active ? 2.4 : 1.4}" stroke-dasharray="5 5"/>
+            <rect x="${xs[i] - 58}" y="10" width="116" height="34" rx="8" fill="${isTarget ? '#0369a1' : active ? '#0284c7' : '#1e293b'}" stroke="${active ? '#38bdf8' : '#475569'}" stroke-width="${active ? 2 : 1.2}"/>
+            <text x="${xs[i]}" y="31" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">${esc(p)}</text>`;
+        }).join("");
+
+        seq.steps.forEach((st, idx) => {
+          const y = topY + (idx + 1) * rowH;
+          const x1 = xs[st.from], x2 = xs[st.to];
+          const done = idx <= curStep, isCur = idx === curStep;
+          const k = getStepKind(st);
+          const color = isCur ? "#38bdf8" : done ? (k === "RES" ? "#10b981" : "#22c55e") : "#475569";
+          html += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${color}" stroke-width="${isCur ? 3.2 : 1.7}" stroke-dasharray="${k === 'RES' ? '7 4' : isCur ? '6 4' : 'none'}" opacity="${done ? 1 : 0.35}"/>`;
+          const dir = x2 >= x1 ? -8 : 8;
+          html += `<polygon points="${x2},${y} ${x2+dir},${y-5} ${x2+dir},${y+5}" fill="${color}" opacity="${done ? 1 : 0.4}"/>`;
+          html += `<text x="${(x1+x2)/2}" y="${y - 12}" fill="${isCur ? '#f8fafc' : '#94a3b8'}" font-size="11" font-weight="${isCur ? 700 : 400}" text-anchor="middle">${idx + 1}. ${esc(st.label)}</text>`;
+        });
+
+        const stepKind = curStep >= 0 ? getStepKind(seq.steps[curStep]) : "REQ";
+        html += `<g id="seqTraveler" style="display:none;cursor:pointer;filter:drop-shadow(0 0 8px ${logoPal.main})">${getTravelerShape($("#seqIcon").value, stepKind, Math.max(0, curStep))}</g>`;
+        svg.innerHTML = html;
+        $("#seqCounter").textContent = `Step ${Math.max(0, curStep + 1)} / ${seq.steps.length}`;
+
+        if (curStep >= 0) {
+          const st = seq.steps[curStep];
+          $("#seqStory").innerHTML = `<b>Step ${curStep + 1}: ${esc(st.label)}</b><p style="margin:6px 0">${esc(st.story)}</p><div style="font-size:.82rem;color:var(--accent)">Artifact: <b>${esc(st.file)}</b></div>`;
+          $("#seqPayload").textContent = st.payload;
+          animateSeq2D(xs[st.from], xs[st.to], topY + (curStep + 1) * rowH, stepKind);
+        } else {
+          $("#seqStatus").textContent = "📨 Ready";
+          $("#seqStory").innerHTML = `Press <b>▶ Play Movie</b> or <b>⏭ Next</b> to step through the flow.`;
+          $("#seqPayload").textContent = "{}";
+        }
+      }
+
+      function animateSeq2D(x1, x2, y, stepKind) {
+        if (seqAnimId) cancelAnimationFrame(seqAnimId);
+        const traveler = $("#seqTraveler"); if (!traveler) return;
+        const { glideMs } = getSpeedTiming();
+        traveler.style.display = "block";
+        const t0 = performance.now();
+        function step(now) {
+          const p = Math.min(1, (now - t0) / glideMs);
+          const cx = x1 + (x2 - x1) * p;
+          traveler.setAttribute("transform", `translate(${cx}, ${y})`);
+          $("#seqStatus").textContent = stepKind === "RES" ? "📤 Returning response..." : stepKind === "EVT" ? "📨 Publishing Kafka event..." : "📨 Processing request...";
+          if (p < 1) seqAnimId = requestAnimationFrame(step);
+          else $("#seqStatus").textContent = "⚙️ Step completed";
+        }
+        seqAnimId = requestAnimationFrame(step);
+      }
+
+      function stopSeq() {
+        isSeqPlaying = false;
+        if (seqStepTimer) { clearTimeout(seqStepTimer); seqStepTimer = null; }
+        $("#seqPlayBtn").textContent = "▶ Play Movie";
+      }
+
+      function scheduleNextStep() {
+        if (!isSeqPlaying) return;
+        const { glideMs, processMs } = getSpeedTiming();
+        seqStepTimer = setTimeout(() => {
+          if (!isSeqPlaying) return;
+          const seq = D.sequences[curSeqIdx];
+          if (curStep < seq.steps.length - 1) { curStep++; renderSequence(); scheduleNextStep(); }
+          else if (seqLoop) { curStep = 0; renderSequence(); scheduleNextStep(); }
+          else stopSeq();
+        }, glideMs + processMs);
+      }
+
+      $("#seqPlayBtn").onclick = () => {
+        if (isSeqPlaying) { stopSeq(); return; }
+        isSeqPlaying = true; $("#seqPlayBtn").textContent = "⏸ Pause";
+        curStep = (curStep < 0 || curStep >= D.sequences[curSeqIdx].steps.length - 1) ? 0 : curStep + 1;
+        renderSequence(); scheduleNextStep();
+      };
+      $("#seqIcon").onchange = () => renderSequence();
+      $("#seqLoopBtn").onclick = () => {
+        seqLoop = !seqLoop;
+        $("#seqLoopBtn").classList.toggle("active", seqLoop);
+        $("#seqLoopBtn").textContent = seqLoop ? "🔁 Loop: ON" : "🔁 Loop: OFF";
+      };
+      $("#seqNextBtn").onclick = () => { stopSeq(); if (curStep < D.sequences[curSeqIdx].steps.length - 1) { curStep++; renderSequence(); } else if (seqLoop) { curStep = 0; renderSequence(); } };
+      $("#seqPrevBtn").onclick = () => { stopSeq(); if (curStep > 0) { curStep--; renderSequence(); } };
+      $("#seqResetBtn").onclick = () => { stopSeq(); curStep = -1; renderSequence(); };
+      renderSequence();
+
+      (function renderDfd() {
+        const svg = $("#dfdSvg"), stages = D.dataFlows;
+        const w = 920, boxW = 148, gap = (w - stages.length * boxW) / Math.max(1, stages.length + 1);
+        let html = "";
+        stages.forEach((st, i) => {
+          const x = gap + i * (boxW + gap), y = 44;
+          if (i < stages.length - 1) {
+            const nx = gap + (i + 1) * (boxW + gap);
+            html += `<path id="dfd-e-${i}" d="M ${x + boxW} ${y + 38} L ${nx} ${y + 38}" stroke="#38bdf8" stroke-width="2.5" class="flow-line"/>`;
+            html += `<circle id="dfd-p-${i}" r="5" fill="#22c55e" style="filter:drop-shadow(0 0 6px #22c55e)"></circle>`;
+          }
+          html += `<g class="node-box" data-dfd="${i}" transform="translate(${x},${y})">
+            <rect width="${boxW}" height="76" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
+            <text x="${boxW/2}" y="25" fill="#38bdf8" font-size="11" font-weight="700" text-anchor="middle">${esc(st.stage)}</text>
+            <text x="${boxW/2}" y="45" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">${esc(st.title)}</text>
+            <text x="${boxW/2}" y="62" fill="#94a3b8" font-size="10" text-anchor="middle">${esc(st.file)}</text>
+          </g>`;
+        });
+        svg.innerHTML = html;
+        svg.querySelectorAll("[data-dfd]").forEach(g => {
+          g.onclick = () => {
+            const st = stages[Number(g.dataset.dfd)];
+            $("#dfdInspector").innerHTML = `<b>${esc(st.stage)}: ${esc(st.title)}</b> — <span style="color:var(--accent)">${esc(st.file)}</span><br/><div style="margin-top:6px"><b>Input State:</b> <code>${esc(st.before)}</code> ➔ <b>Delivered Output:</b> <code>${esc(st.after)}</code></div>`;
+          };
+        });
+        const firstDfd = svg.querySelector('[data-dfd="0"]');
+        if (firstDfd) firstDfd.onclick();
+        const t0 = performance.now();
+        function tick(now) {
+          const t = (now - t0) / 4200;
+          for (let i = 0; i < stages.length - 1; i++) {
+            const p = svg.querySelector(`#dfd-p-${i}`), e = svg.querySelector(`#dfd-e-${i}`);
+            if (!p || !e) continue;
+            const pt = e.getPointAtLength(((t + i * 0.2) % 1) * e.getTotalLength());
+            p.setAttribute("cx", pt.x); p.setAttribute("cy", pt.y);
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      })();
+
+      const searchIndex = [
+        ...sections.map(s => ({ cat: "Section", title: s.label, sub: "Jump to section", target: s.id })),
+        ...D.architecture.nodes.map(n => ({ cat: "Component", title: n.label, sub: `${n.role || n.sub}`, target: "block-diagram" })),
+        ...D.endpoints.map((e, i) => ({ cat: "Endpoint", title: `${e.method} ${e.path}`, sub: `${e.summary}`, target: `api-${i}` })),
+        ...D.events.map((ev, i) => ({ cat: "Event Topic", title: ev.topic, sub: `${ev.producer} → ${ev.consumer}`, target: `evt-${i}` })),
+        ...D.tables.map((t, i) => ({ cat: "DB Table", title: t.name, sub: t.columns.join(", "), target: `tbl-${i}` })),
+        ...D.errors.map((er, i) => ({ cat: "Error Code", title: `${er.code} (${er.status})`, sub: er.en, target: `err-${i}` })),
+        ...D.configs.map((c, i) => ({ cat: "Config / Script", title: c.key, sub: `${c.defaultVal} — ${c.desc}`, target: `cfg-${i}` }))
+      ];
+
+      const input = $("#globalSearch"), box = $("#searchResults");
+      function runSearch(q) {
+        const term = q.trim().toLowerCase();
+        if (!term) { box.classList.remove("open"); return; }
+        const hits = searchIndex.filter(x => (x.title + " " + x.sub + " " + x.cat).toLowerCase().includes(term)).slice(0, 14);
+        box.innerHTML = hits.length
+          ? hits.map(h => `<div class="search-item" data-target="${esc(h.target)}"><div><b>${esc(h.title)}</b><div style="font-size:.78rem;color:var(--muted)">${esc(h.sub)}</div></div><span class="search-cat">${esc(h.cat)}</span></div>`).join("")
+          : `<div class="search-item"><span style="color:var(--muted)">No matching service artifact found for "${esc(q)}"</span></div>`;
+        box.classList.add("open");
+      }
+      input.addEventListener("input", () => runSearch(input.value));
+      box.addEventListener("click", e => {
+        const item = e.target.closest("[data-target]"); if (!item) return;
+        const el = document.getElementById(item.dataset.target);
+        box.classList.remove("open");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.remove("flash-highlight"); void el.offsetWidth; el.classList.add("flash-highlight");
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" || (e.key === "/" && document.activeElement !== input)) {
+          e.preventDefault(); input.focus(); input.select();
+        } else if (e.key === "Escape") { box.classList.remove("open"); }
+      });
+      document.addEventListener("click", e => {
+        if (!e.target.closest(".search-wrap")) box.classList.remove("open");
+      });
+    })();
+  </script>
+</body>
+</html>

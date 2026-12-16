@@ -1,0 +1,80 @@
+server:
+  port: ${SERVER_PORT:8083}
+  shutdown: graceful
+
+spring:
+  application:
+    name: ${SERVICE_NAME:card-service}
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  jpa:
+    open-in-view: false
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+  devtools:
+    restart:
+      enabled: ${DEVTOOLS_ENABLED:true}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:card-service-group}
+      auto-offset-reset: earliest
+
+clients:
+  account-service:
+    base-url: ${ACCOUNT_SERVICE_URL:http://localhost:8081}
+    connect-timeout-ms: ${ACCOUNT_SERVICE_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${ACCOUNT_SERVICE_READ_TIMEOUT_MS:3000}
+
+app:
+  kafka:
+    topics:
+      card-events: ${KAFKA_TOPIC_CARD_EVENTS:card.events.v1}
+      account-events: ${KAFKA_TOPIC_ACCOUNT_EVENTS:account.events.v1}
+
+# OpenAPI 3 + Scalar Interactive Reference UI (/scalar)
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+
+scalar:
+  enabled: true
+  url: /v3/api-docs
+  path: /scalar
+  theme: deepSpace
+
+# Spring Boot Actuator, Prometheus Metrics & OpenTelemetry Tracing
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACING_PROBABILITY:1.0}
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      accountService:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        ignore-exceptions:
+          - com.amsidh.mvc.card.exception.BusinessValidationException
+          - com.amsidh.mvc.card.exception.ResourceNotFoundException

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loan-service-config
+  namespace: banking-platform
+data:
+  SERVICE_NAME: "loan-service"
+  SERVER_PORT: "8082"
+  SPRING_PROFILES_ACTIVE: "prod,k8s"
+  DEVTOOLS_ENABLED: "false"
+  SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
+  ACCOUNT_SERVICE_URL: "http://account-service.banking-platform.svc.cluster.local:8081"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka.banking-platform.svc.cluster.local:9092"
+  LOAN_EVENTS_TOPIC: "loan.events.v1"
+  ACCOUNT_EVENTS_TOPIC: "account.events.v1"
+  OTEL_TRACING_PROBABILITY: "1.0"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.banking-platform.svc.cluster.local:4318/v1/traces"

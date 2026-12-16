@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CommonErrorResponse",
+  "description": "Standard Generic Error Response Template Across All 100+ Java Spring Boot Microservices",
+  "type": "object",
+  "required": [
+    "timestamp",
+    "status",
+    "error",
+    "errorCode",
+    "message",
+    "service",
+    "path",
+    "correlationId"
+  ],
+  "properties": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "example": "2026-12-15T11:30:00.125Z"
+    },
+    "status": {
+      "type": "integer",
+      "example": 404
+    },
+    "error": {
+      "type": "string",
+      "example": "NOT_FOUND"
+    },
+    "errorCode": {
+      "type": "string",
+      "example": "ERR_RESOURCE_NOT_FOUND"
+    },
+    "message": {
+      "type": "string",
+      "description": "Human-readable (or localized via Accept-Language) error description",
+      "example": "Requested resource was not found for id: ORD-1001"
+    },
+    "service": {
+      "type": "string",
+      "example": "order-management-service"
+    },
+    "path": {
+      "type": "string",
+      "example": "/api/v1/orders/ORD-1001"
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid",
+      "example": "a4f891b2-c12e-48fe-9b7e-976192837482"
+    },
+    "remediationHint": {
+      "type": "string",
+      "example": "Verify the identifier and retry."
+    },
+    "validationErrors": {
+      "type": "array",
+      "description": "Optional field validation errors for 400 Bad Request",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": { "type": "string", "example": "quantity" },
+          "rejectedValue": { "example": -5 },
+          "reason": { "type": "string", "example": "must be greater than 0" }
+        }
+      }
+    }
+  }
+}

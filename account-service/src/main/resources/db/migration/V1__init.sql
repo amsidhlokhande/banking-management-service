@@ -1,0 +1,63 @@
+CREATE TABLE IF NOT EXISTS `bank_accounts` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) NOT NULL,
+  `created_by` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  `updated_by` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `account_number` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `account_type` enum('CURRENT','SAVINGS') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `balance` decimal(19,2) NOT NULL,
+  `currency` varchar(3) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `dormant_reason` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `last_activity_at` datetime(6) NOT NULL,
+  `minimum_balance` decimal(19,2) NOT NULL,
+  `overdraft_limit` decimal(19,2) NOT NULL,
+  `status` enum('ACTIVE','CLOSED','DORMANT','FROZEN','INACTIVE') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `version` bigint DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `UKr9gi1et82prjsig51uqxj2qm6` (`account_number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `customer_kyc` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) NOT NULL,
+  `created_by` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  `updated_by` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `aadhaar_number` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `address` varchar(300) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `customer_id` varchar(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `date_of_birth` date NOT NULL,
+  `email` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `full_name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kyc_status` enum('PENDING','REJECTED','VERIFIED') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kyc_verified_at` datetime(6) DEFAULT NULL,
+  `pan_number` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `account_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `UKjp2jay05hfuto4plc7kwdsjyu` (`customer_id`),
+  UNIQUE KEY `UKtk87w3q6jo7ivq980mravb0wl` (`email`),
+  UNIQUE KEY `UKw7dp72n0ac2hao3aqhel7mio` (`pan_number`),
+  UNIQUE KEY `UKkfdeuu19f5n2g51h0tli15apa` (`account_id`),
+  CONSTRAINT `FKb5tyal4gtydwrtcpbwljm49py` FOREIGN KEY (`account_id`) REFERENCES `bank_accounts` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `account_transactions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) NOT NULL,
+  `created_by` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `updated_at` datetime(6) NOT NULL,
+  `updated_by` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `account_number` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `amount` decimal(19,2) NOT NULL,
+  `balance_after` decimal(19,2) NOT NULL,
+  `channel` enum('API','BRANCH','CARD_EVENT','LOAN_EVENT') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `transaction_ref` varchar(48) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `txn_timestamp` datetime(6) NOT NULL,
+  `txn_type` enum('CREDIT','DEBIT') COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `UKf5vrmcokn0lfi5l87gmbjc9m4` (`transaction_ref`),
+  KEY `idx_acct_txn_account_ts` (`account_number`,`txn_timestamp`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

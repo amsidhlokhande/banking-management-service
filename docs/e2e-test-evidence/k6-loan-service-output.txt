@@ -1,0 +1,409 @@
+﻿
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/k6-loan-service-load-test.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 400 max VUs, 1m20s max duration (incl. graceful stop):
+              * sustained_throughput: Up to 120.00 iterations/s for 50s over 5 stages (maxVUs: 50-400, gracefulStop: 30s)
+
+
+running (0m00.9s), 001/050 VUs, 20 complete and 0 interrupted iterations
+sustained_throughput   [   2% ] 001/050 VUs  00.9s/50s  025.65 iters/s
+
+running (0m01.9s), 000/050 VUs, 49 complete and 0 interrupted iterations
+sustained_throughput   [   4% ] 000/050 VUs  01.9s/50s  031.53 iters/s
+
+running (0m02.9s), 001/050 VUs, 83 complete and 0 interrupted iterations
+sustained_throughput   [   6% ] 001/050 VUs  02.9s/50s  037.60 iters/s
+
+running (0m03.9s), 001/050 VUs, 124 complete and 0 interrupted iterations
+sustained_throughput   [   8% ] 001/050 VUs  03.9s/50s  043.66 iters/s
+
+running (0m04.9s), 000/050 VUs, 171 complete and 0 interrupted iterations
+sustained_throughput   [  10% ] 000/050 VUs  04.9s/50s  049.58 iters/s
+
+running (0m05.9s), 000/050 VUs, 223 complete and 0 interrupted iterations
+sustained_throughput   [  12% ] 000/050 VUs  05.9s/50s  054.73 iters/s
+
+running (0m06.9s), 001/050 VUs, 280 complete and 0 interrupted iterations
+sustained_throughput   [  14% ] 001/050 VUs  06.9s/50s  059.71 iters/s
+
+running (0m07.9s), 002/050 VUs, 341 complete and 0 interrupted iterations
+sustained_throughput   [  16% ] 002/050 VUs  07.9s/50s  064.69 iters/s
+
+running (0m08.9s), 001/050 VUs, 409 complete and 0 interrupted iterations
+sustained_throughput   [  18% ] 001/050 VUs  08.9s/50s  069.68 iters/s
+
+running (0m09.9s), 002/050 VUs, 480 complete and 0 interrupted iterations
+sustained_throughput   [  20% ] 002/050 VUs  09.9s/50s  074.67 iters/s
+
+running (0m10.9s), 001/050 VUs, 558 complete and 0 interrupted iterations
+sustained_throughput   [  22% ] 001/050 VUs  10.9s/50s  079.66 iters/s
+
+running (0m11.9s), 003/050 VUs, 639 complete and 0 interrupted iterations
+sustained_throughput   [  24% ] 003/050 VUs  11.9s/50s  084.71 iters/s
+
+running (0m12.9s), 009/050 VUs, 720 complete and 0 interrupted iterations
+sustained_throughput   [  26% ] 009/050 VUs  12.9s/50s  089.69 iters/s
+
+running (0m13.9s), 024/050 VUs, 797 complete and 0 interrupted iterations
+sustained_throughput   [  28% ] 024/050 VUs  13.9s/50s  094.68 iters/s
+
+running (0m14.9s), 001/050 VUs, 917 complete and 0 interrupted iterations
+sustained_throughput   [  30% ] 001/050 VUs  14.9s/50s  099.67 iters/s
+
+running (0m15.9s), 001/050 VUs, 1017 complete and 0 interrupted iterations
+sustained_throughput   [  32% ] 001/050 VUs  15.9s/50s  100.00 iters/s
+
+running (0m16.9s), 004/050 VUs, 1114 complete and 0 interrupted iterations
+sustained_throughput   [  34% ] 004/050 VUs  16.9s/50s  100.00 iters/s
+
+running (0m17.9s), 009/050 VUs, 1209 complete and 0 interrupted iterations
+sustained_throughput   [  36% ] 009/050 VUs  17.9s/50s  100.00 iters/s
+
+running (0m18.9s), 008/050 VUs, 1310 complete and 0 interrupted iterations
+sustained_throughput   [  38% ] 008/050 VUs  18.9s/50s  100.00 iters/s
+
+running (0m19.9s), 003/050 VUs, 1415 complete and 0 interrupted iterations
+sustained_throughput   [  40% ] 003/050 VUs  19.9s/50s  100.00 iters/s
+
+running (0m20.9s), 002/050 VUs, 1516 complete and 0 interrupted iterations
+sustained_throughput   [  42% ] 002/050 VUs  20.9s/50s  100.00 iters/s
+
+running (0m21.9s), 001/050 VUs, 1617 complete and 0 interrupted iterations
+sustained_throughput   [  44% ] 001/050 VUs  21.9s/50s  100.00 iters/s
+
+running (0m22.9s), 002/050 VUs, 1716 complete and 0 interrupted iterations
+sustained_throughput   [  46% ] 002/050 VUs  22.9s/50s  100.00 iters/s
+
+running (0m23.9s), 003/050 VUs, 1815 complete and 0 interrupted iterations
+sustained_throughput   [  48% ] 003/050 VUs  23.9s/50s  100.00 iters/s
+
+running (0m24.9s), 001/050 VUs, 1917 complete and 0 interrupted iterations
+sustained_throughput   [  50% ] 001/050 VUs  24.9s/50s  100.00 iters/s
+
+running (0m25.9s), 002/050 VUs, 2016 complete and 0 interrupted iterations
+sustained_throughput   [  52% ] 002/050 VUs  25.9s/50s  100.00 iters/s
+
+running (0m26.9s), 002/050 VUs, 2116 complete and 0 interrupted iterations
+sustained_throughput   [  54% ] 002/050 VUs  26.9s/50s  100.00 iters/s
+
+running (0m27.9s), 002/050 VUs, 2216 complete and 0 interrupted iterations
+sustained_throughput   [  56% ] 002/050 VUs  27.9s/50s  100.00 iters/s
+
+running (0m28.9s), 002/050 VUs, 2316 complete and 0 interrupted iterations
+sustained_throughput   [  58% ] 002/050 VUs  28.9s/50s  100.00 iters/s
+
+running (0m29.9s), 001/050 VUs, 2417 complete and 0 interrupted iterations
+sustained_throughput   [  60% ] 001/050 VUs  29.9s/50s  100.00 iters/s
+
+running (0m30.9s), 002/050 VUs, 2516 complete and 0 interrupted iterations
+sustained_throughput   [  62% ] 002/050 VUs  30.9s/50s  100.00 iters/s
+
+running (0m31.9s), 001/050 VUs, 2617 complete and 0 interrupted iterations
+sustained_throughput   [  64% ] 001/050 VUs  31.9s/50s  100.00 iters/s
+
+running (0m32.9s), 002/050 VUs, 2716 complete and 0 interrupted iterations
+sustained_throughput   [  66% ] 002/050 VUs  32.9s/50s  100.00 iters/s
+
+running (0m33.9s), 001/050 VUs, 2817 complete and 0 interrupted iterations
+sustained_throughput   [  68% ] 001/050 VUs  33.9s/50s  100.00 iters/s
+
+running (0m34.9s), 002/050 VUs, 2916 complete and 0 interrupted iterations
+sustained_throughput   [  70% ] 002/050 VUs  34.9s/50s  100.00 iters/s
+
+running (0m35.9s), 002/050 VUs, 3017 complete and 0 interrupted iterations
+sustained_throughput   [  72% ] 002/050 VUs  35.9s/50s  101.87 iters/s
+
+running (0m36.9s), 002/050 VUs, 3120 complete and 0 interrupted iterations
+sustained_throughput   [  74% ] 002/050 VUs  36.9s/50s  103.87 iters/s
+
+running (0m37.9s), 002/050 VUs, 3225 complete and 0 interrupted iterations
+sustained_throughput   [  76% ] 002/050 VUs  37.9s/50s  105.88 iters/s
+
+running (0m38.9s), 002/050 VUs, 3331 complete and 0 interrupted iterations
+sustained_throughput   [  78% ] 003/050 VUs  38.9s/50s  107.88 iters/s
+
+running (0m39.9s), 003/050 VUs, 3439 complete and 0 interrupted iterations
+sustained_throughput   [  80% ] 003/050 VUs  39.9s/50s  109.86 iters/s
+
+running (0m40.9s), 003/050 VUs, 3550 complete and 0 interrupted iterations
+sustained_throughput   [  82% ] 003/050 VUs  40.9s/50s  111.87 iters/s
+
+running (0m41.9s), 001/050 VUs, 3665 complete and 0 interrupted iterations
+sustained_throughput   [  84% ] 001/050 VUs  41.9s/50s  113.87 iters/s
+
+running (0m42.9s), 002/050 VUs, 3779 complete and 0 interrupted iterations
+sustained_throughput   [  86% ] 002/050 VUs  42.9s/50s  115.87 iters/s
+
+running (0m43.9s), 003/050 VUs, 3895 complete and 0 interrupted iterations
+sustained_throughput   [  88% ] 003/050 VUs  43.9s/50s  117.87 iters/s
+
+running (0m44.9s), 003/050 VUs, 4014 complete and 0 interrupted iterations
+sustained_throughput   [  90% ] 003/050 VUs  44.9s/50s  119.87 iters/s
+
+running (0m45.9s), 001/050 VUs, 4125 complete and 0 interrupted iterations
+sustained_throughput   [  92% ] 001/050 VUs  45.9s/50s  097.61 iters/s
+
+running (0m46.9s), 003/050 VUs, 4209 complete and 0 interrupted iterations
+sustained_throughput   [  94% ] 003/050 VUs  46.9s/50s  073.48 iters/s
+
+running (0m47.9s), 000/050 VUs, 4273 complete and 0 interrupted iterations
+sustained_throughput   [  96% ] 000/050 VUs  47.9s/50s  049.72 iters/s
+
+running (0m48.9s), 000/050 VUs, 4311 complete and 0 interrupted iterations
+sustained_throughput   [  98% ] 000/050 VUs  48.9s/50s  025.45 iters/s
+
+running (0m49.9s), 000/050 VUs, 4324 complete and 0 interrupted iterations
+sustained_throughput   [ 100% ] 000/050 VUs  49.9s/50s  003.46 iters/s
+
+
+  █ THRESHOLDS 
+
+    http_429_errors
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_529_errors
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_duration
+    ✓ 'p(95)<150' p(95)=36.81ms
+    ✓ 'p(99)<250' p(99)=232.32ms
+
+    http_req_failed
+    ✓ 'rate<0.001' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 12972   259.434921/s
+    checks_succeeded...: 100.00% 12972 out of 12972
+    checks_failed......: 0.00%   0 out of 12972
+
+    ✓ status is 2xx (200/201)
+    ✓ response preserves X-Correlation-Id
+    ✓ status is NOT 5xx
+
+    CUSTOM
+    end_to_end_duration_ms.........: avg=17.44ms min=2ms     med=6ms     max=1.63s p(90)=27ms    p(95)=37ms    p(99)=232.07ms
+    http_429_errors................: 0.00%  0 out of 4324
+    http_529_errors................: 0.00%  0 out of 4324
+    successful_requests............: 4324   86.478307/s
+
+    HTTP
+    http_req_duration..............: avg=17.12ms min=1.7ms   med=5.72ms  max=1.62s p(90)=26.78ms p(95)=36.81ms p(99)=232.32ms
+      { expected_response:true }...: avg=17.12ms min=1.7ms   med=5.72ms  max=1.62s p(90)=26.78ms p(95)=36.81ms p(99)=232.32ms
+    http_req_failed................: 0.00%  0 out of 4324
+    http_reqs......................: 4324   86.478307/s
+
+    EXECUTION
+    iteration_duration.............: avg=28.82ms min=12.41ms med=17.01ms max=1.64s p(90)=38.64ms p(95)=49.11ms p(99)=245.17ms
+    iterations.....................: 4324   86.478307/s
+    vus............................: 0      min=0         max=24
+    vus_max........................: 50     min=50        max=50
+
+    NETWORK
+    data_received..................: 9.7 MB 194 kB/s
+    data_sent......................: 1.6 MB 32 kB/s
+
+
+
+
+running (0m50.0s), 000/050 VUs, 4324 complete and 0 interrupted iterations
+sustained_throughput ✓ [ 100% ] 000/050 VUs  50s  003.46 iters/s
+===SUMMARY_JSON_START===
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+            "status is 2xx (200/201)": {
+                "id": "bef712fc156c96f0066b875a17c2b8ec",
+                "passes": 4324,
+                "fails": 0,
+                "name": "status is 2xx (200/201)",
+                "path": "::status is 2xx (200/201)"
+            },
+            "response preserves X-Correlation-Id": {
+                "name": "response preserves X-Correlation-Id",
+                "path": "::response preserves X-Correlation-Id",
+                "id": "2defd49a9d2aa81a32c6efd27055204a",
+                "passes": 4324,
+                "fails": 0
+            },
+            "status is NOT 5xx": {
+                "passes": 4324,
+                "fails": 0,
+                "name": "status is NOT 5xx",
+                "path": "::status is NOT 5xx",
+                "id": "3c515e491e11307e2f027f729a669d7a"
+            }
+        }
+    },
+    "metrics": {
+        "http_529_errors": {
+            "passes": 0,
+            "fails": 4324,
+            "thresholds": {
+                "rate==0": false
+            },
+            "value": 0
+        },
+        "http_req_waiting": {
+            "max": 1578.862779,
+            "p(90)": 25.628480300000007,
+            "p(95)": 34.712578799999946,
+            "p(99)": 231.1631812299971,
+            "avg": 16.038861688945357,
+            "min": 1.2056,
+            "med": 4.7999495
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 17.120415339963056,
+            "min": 1.7029,
+            "med": 5.720649,
+            "max": 1629.338472,
+            "p(90)": 26.78008720000002,
+            "p(95)": 36.81930924999985,
+            "p(99)": 232.32485422999753
+        },
+        "vus_max": {
+            "max": 50,
+            "value": 50,
+            "min": 50
+        },
+        "successful_requests": {
+            "count": 4324,
+            "rate": 86.47830684641895
+        },
+        "http_req_blocked": {
+            "min": 0.0041,
+            "med": 0.0107,
+            "max": 9.507399,
+            "p(90)": 0.0141007,
+            "p(95)": 0.0161,
+            "p(99)": 0.5926059999999963,
+            "avg": 0.022694657261794742
+        },
+        "http_req_sending": {
+            "p(90)": 0.1074,
+            "p(95)": 0.13285499999999983,
+            "p(99)": 0.22522499999999882,
+            "avg": 0.08648296947271059,
+            "min": 0.0124,
+            "med": 0.0784,
+            "max": 5.441899
+        },
+        "http_429_errors": {
+            "passes": 0,
+            "fails": 4324,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_tls_handshaking": {
+            "p(99)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "checks": {
+            "passes": 12972,
+            "fails": 0,
+            "value": 1
+        },
+        "end_to_end_duration_ms": {
+            "max": 1630,
+            "p(90)": 27,
+            "p(95)": 37,
+            "p(99)": 232.0799999999981,
+            "avg": 17.445420906567993,
+            "min": 2,
+            "med": 6
+        },
+        "http_req_connecting": {
+            "p(95)": 0,
+            "p(99)": 0.38125522999999867,
+            "avg": 0.005782607308048103,
+            "min": 0,
+            "med": 0,
+            "max": 1.627999,
+            "p(90)": 0
+        },
+        "http_req_receiving": {
+            "p(95)": 1.4274049999999994,
+            "p(99)": 5.625483229999934,
+            "avg": 0.9950706815448638,
+            "min": 0.0233,
+            "med": 0.74885,
+            "max": 114.525083,
+            "p(90)": 1.1203600000000002
+        },
+        "iterations": {
+            "count": 4324,
+            "rate": 86.47830684641895
+        },
+        "http_reqs": {
+            "count": 4324,
+            "rate": 86.47830684641895
+        },
+        "iteration_duration": {
+            "p(90)": 38.64365500000001,
+            "p(95)": 49.118164799999995,
+            "p(99)": 245.17865122999993,
+            "avg": 28.82872955180392,
+            "min": 12.416397,
+            "med": 17.0163975,
+            "max": 1640.12377
+        },
+        "http_req_duration": {
+            "p(99)": 232.32485422999753,
+            "avg": 17.120415339963056,
+            "min": 1.7029,
+            "med": 5.720649,
+            "max": 1629.338472,
+            "p(90)": 26.78008720000002,
+            "p(95)": 36.81930924999985,
+            "thresholds": {
+                "p(95)<150": false,
+                "p(99)<250": false
+            }
+        },
+        "data_sent": {
+            "rate": 32002.453425884523,
+            "count": 1600154
+        },
+        "data_received": {
+            "count": 9718530,
+            "rate": 194366.7945041924
+        },
+        "vus": {
+            "max": 24,
+            "value": 0,
+            "min": 0
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 4324,
+            "thresholds": {
+                "rate<0.001": false
+            },
+            "value": 0
+        }
+    }
+}
+===SUMMARY_JSON_END===
+

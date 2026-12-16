@@ -1,0 +1,34 @@
+﻿NAME                         STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                              CONTAINER-RUNTIME
+node/desktop-control-plane   Ready    control-plane   17h   v1.36.1   172.18.0.3    <none>        Debian GNU/Linux 13 (trixie)   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.1
+node/desktop-worker          Ready    <none>          17h   v1.36.1   172.18.0.4    <none>        Debian GNU/Linux 13 (trixie)   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.1
+node/desktop-worker2         Ready    <none>          17h   v1.36.1   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   6.18.58.1-microsoft-standard-WSL2 (amd64)   containerd://2.3.1
+
+NAME                                   READY   STATUS    RESTARTS   AGE     IP            NODE              NOMINATED NODE   READINESS GATES
+pod/account-service-8574664665-l5f8h   1/1     Running   0          19m     10.244.1.48   desktop-worker    <none>           <none>
+pod/account-service-8574664665-mkqpl   1/1     Running   0          20m     10.244.2.42   desktop-worker2   <none>           <none>
+pod/account-service-8574664665-mtptb   1/1     Running   0          13m     10.244.2.46   desktop-worker2   <none>           <none>
+pod/card-service-b59c7dcb4-mdchz       1/1     Running   0          20m     10.244.1.46   desktop-worker    <none>           <none>
+pod/card-service-b59c7dcb4-tt8kb       1/1     Running   0          18m     10.244.2.44   desktop-worker2   <none>           <none>
+pod/card-service-b59c7dcb4-wp2sp       1/1     Running   0          11m     10.244.2.48   desktop-worker2   <none>           <none>
+pod/kafka-0                            1/1     Running   0          34m     10.244.2.39   desktop-worker2   <none>           <none>
+pod/loan-service-75dbddbb6f-chbwt      1/1     Running   0          20m     10.244.1.47   desktop-worker    <none>           <none>
+pod/loan-service-75dbddbb6f-vl2m4      1/1     Running   0          12m     10.244.1.50   desktop-worker    <none>           <none>
+pod/loan-service-75dbddbb6f-zcxd7      1/1     Running   0          18m     10.244.2.43   desktop-worker2   <none>           <none>
+pod/mysql-0                            1/1     Running   0          5m22s   10.244.1.54   desktop-worker    <none>           <none>
+pod/otel-collector-5664dfdb9b-h8r4x    1/1     Running   0          34m     10.244.2.38   desktop-worker2   <none>           <none>
+
+NAME                      TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)                       AGE   SELECTOR
+service/account-service   ClusterIP   10.96.75.208    <none>        8081/TCP                      16h   app=account-service
+service/card-service      ClusterIP   10.96.112.125   <none>        8083/TCP                      16h   app=card-service
+service/kafka             ClusterIP   10.96.134.166   <none>        9092/TCP                      17h   app=kafka
+service/kafka-headless    ClusterIP   None            <none>        9092/TCP                      34m   app=kafka
+service/loan-service      ClusterIP   10.96.94.154    <none>        8082/TCP                      16h   app=loan-service
+service/mysql             ClusterIP   10.96.160.129   <none>        3306/TCP                      17h   app=mysql
+service/mysql-headless    ClusterIP   None            <none>        3306/TCP                      34m   app=mysql
+service/otel-collector    ClusterIP   10.96.162.85    <none>        4317/TCP,4318/TCP,13133/TCP   34m   app=otel-collector
+
+NAME                                                      REFERENCE                    TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/account-service-hpa   Deployment/account-service   cpu: 2%/85%   2         3         3          16h
+horizontalpodautoscaler.autoscaling/card-service-hpa      Deployment/card-service      cpu: 4%/85%   2         3         3          16h
+horizontalpodautoscaler.autoscaling/loan-service-hpa      Deployment/loan-service      cpu: 3%/85%   2         3         3          16h
+

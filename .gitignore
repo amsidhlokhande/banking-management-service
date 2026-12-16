@@ -1,0 +1,65 @@
+# ==============================================================================
+# Banking Management Service — Root .gitignore
+# Covers Java 21 / Spring Boot / Maven, secrets, IDEs, logs, & OS artifacts
+# ==============================================================================
+
+# --- Maven & Build Outputs ---
+target/
+**/target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# --- Compiled Java / JVM Archives & Crash Logs ---
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+*.log
+logs/
+
+# --- Secrets & Environment Overrides (keep *.env.example) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# --- Local Embedded Databases & Ad-Hoc k6 Output ---
+*.db
+*.mv.db
+*.trace.db
+load-test-metrics.json
+
+# --- IDEs & Editors ---
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.sts4-cache/
+
+# --- OS & Temporary Files ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*.tmp
+*~

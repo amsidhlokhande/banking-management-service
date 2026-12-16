@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Service Architecture & Visual Movie Portal</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-elev: #121933;
+      --bg-card: #161f3f;
+      --bg-code: #0a0f1f;
+      --border: #283566;
+      --text: #e8eefc;
+      --muted: #9aa8cc;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+    [data-theme="light"] {
+      --bg: #f4f7fb;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-code: #0f172a;
+      --border: #dbe3f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #7c3aed;
+      --shadow: 0 8px 24px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    /* Sticky Top Global Search Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 16, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    [data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.94); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 260px; max-width: 640px; }
+    .search-input {
+      width: 100%;
+      padding: 10px 76px 10px 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .search-kbd {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      font-size: 0.74rem; color: var(--muted); border: 1px solid var(--border);
+      padding: 2px 6px; border-radius: 6px; background: var(--bg-card);
+    }
+    .search-results {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: var(--shadow); max-height: 420px; overflow-y: auto; display: none; z-index: 200;
+    }
+    .search-results.open { display: block; }
+    .search-item {
+      padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .search-item:hover { background: rgba(56,189,248,0.12); }
+    .search-item:last-child { border-bottom: none; }
+    .search-cat {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; padding: 2px 8px;
+      border-radius: 999px; background: rgba(56,189,248,0.15); color: var(--accent); white-space: nowrap;
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .btn {
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+      transition: all .15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border: none; }
+    .btn.active { border-color: var(--accent); background: rgba(56,189,248,0.18); color: var(--accent); }
+
+    /* Layout */
+    .layout { display: grid; grid-template-columns: 240px 1fr; max-width: 1520px; margin: 0 auto; }
+    .sidebar {
+      position: sticky; top: 62px; height: calc(100vh - 62px); overflow-y: auto;
+      padding: 20px 14px; border-right: 1px solid var(--border);
+    }
+    .nav-link {
+      display: block; padding: 8px 12px; border-radius: 8px; color: var(--muted);
+      text-decoration: none; font-size: 0.88rem; font-weight: 500; margin-bottom: 4px;
+    }
+    .nav-link:hover, .nav-link.active { background: rgba(56,189,248,0.12); color: var(--accent); }
+    .main { padding: 28px 32px 72px; min-width: 0; }
+    section { margin-bottom: 44px; scroll-margin-top: 80px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    h1 { font-size: 2rem; margin: 0 0 8px; }
+    h2 { font-size: 1.38rem; margin: 0; display: flex; align-items: center; gap: 10px; }
+    .subtitle { color: var(--muted); margin: 0 0 18px; }
+
+    /* Cards & Grids */
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; box-shadow: var(--shadow); transition: transform .15s, border-color .2s;
+    }
+    .flash-highlight { animation: flashRing 1.8s ease; }
+    @keyframes flashRing {
+      0%, 100% { box-shadow: var(--shadow); border-color: var(--border); }
+      25%, 65% { box-shadow: 0 0 0 4px rgba(56,189,248,0.55); border-color: var(--accent); }
+    }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.76rem;
+      font-weight: 600; border: 1px solid var(--border); margin: 2px 4px 2px 0;
+    }
+    .pill.get { background: rgba(34,197,94,0.14); color: #4ade80; border-color: rgba(34,197,94,0.4); }
+    .pill.post { background: rgba(56,189,248,0.14); color: #38bdf8; border-color: rgba(56,189,248,0.4); }
+    .pill.event { background: rgba(168,85,247,0.14); color: #c084fc; border-color: rgba(168,85,247,0.4); }
+
+    /* SVG Stage & Movie Controls */
+    .stage-box {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; overflow: hidden; box-shadow: var(--shadow);
+    }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .svg-wrap { position: relative; width: 100%; overflow-x: auto; border-radius: 10px; background: var(--bg-code); border: 1px solid var(--border); }
+    #seqSvgWrap { overflow: visible; }
+    .logo-popover {
+      position: absolute; z-index: 60; width: min(390px, 86%); display: none;
+      background: var(--bg-elev); border: 1.5px solid var(--accent); border-radius: 12px;
+      padding: 12px 14px; box-shadow: 0 16px 40px rgba(0,0,0,0.62);
+    }
+    .logo-popover.open { display: block; }
+    .logo-popover pre { max-height: 150px; overflow: auto; font-size: 0.77rem; margin-top: 8px; }
+    svg { display: block; width: 100%; height: auto; }
+    .flow-line { stroke-dasharray: 7 7; animation: dashFlow 1.4s linear infinite; }
+    @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+    .node-box { cursor: pointer; transition: filter .2s; }
+    .node-box:hover { filter: drop-shadow(0 0 10px rgba(56,189,248,0.65)); }
+    .node-active rect { stroke: #38bdf8 !important; stroke-width: 3px !important; filter: drop-shadow(0 0 12px rgba(56,189,248,0.75)); }
+
+    .narrator {
+      margin-top: 14px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px;
+    }
+    pre {
+      margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--bg-code); color: #e2e8f0;
+      border: 1px solid var(--border); overflow-x: auto; font-size: 0.82rem; font-family: "Fira Code", Consolas, monospace;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; background: rgba(255,255,255,0.02); }
+    .copy-btn { float: right; font-size: 0.75rem; padding: 3px 8px; }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .narrator { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span id="brandTitle">Service Portal</span>
+      <span class="brand-badge" id="brandStack">STACK</span>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="globalSearch" class="search-input" type="text" placeholder="Search capabilities, services, business flows, APIs, events, data ledgers, SLAs..." autocomplete="off" />
+      <span class="search-kbd">Ctrl + K</span>
+      <div id="searchResults" class="search-results"></div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="themeToggle" title="Toggle Dark/Light">🌗 Theme</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebarNav"></aside>
+    <main class="main" id="mainContent"></main>
+  </div>
+
+  <script>
+    /**
+     * AGENT 3 INSTRUCTION:
+     * Replace window.SERVICE_DATA below with real verified metadata extracted from the target codebase.
+     */
+    window.SERVICE_DATA = {
+      title: "{PROJECT_DISPLAY_NAME}",
+      stackBadge: "{STACK_NAME}",
+      tagline: "{PROJECT_TAGLINE}",
+      summaryCards: [
+        { label: "Architecture", value: "{ARCH_STYLE}", sub: "{COMPONENTS_SUMMARY}" },
+        { label: "Database & Cache", value: "{DB_CACHE}", sub: "{MIGRATION_TOOL}" },
+        { label: "Messaging", value: "{BROKER}", sub: "{PATTERNS}" },
+        { label: "Target SLA", value: "{TARGET_RPS}", sub: "{TARGET_LATENCY}" }
+      ],
+      architecture: {
+        flows: ["all", "read", "write", "async"],
+        nodes: [
+          {
+            id: "client", label: "Clients & Channels", sub: "Web, Mobile & Partners", x: 30, y: 120, w: 130, h: 64, color: "#1e293b",
+            role: "Customer & Partner Entry Channel",
+            desc: "Represents all external web apps, mobile apps, and partner integrations consuming business capabilities from this platform.",
+            responsibilities: [
+              "Submits validated business requests over secure HTTPS.",
+              "Carries correlation and language headers for end-to-end traceability and localization.",
+              "Receives immediate confirmations or non-blocking tracking receipts during peak surges."
+            ],
+            receivesFrom: "End users and partner systems",
+            deliversTo: "API Edge / Gateway",
+            businessValue: "Consistent multi-channel experience"
+          },
+          {
+            id: "edge", label: "API Edge / Gateway", sub: "Security & Traffic Guard", x: 220, y: 120, w: 165, h: 64, color: "#1d4ed8",
+            role: "Front Door, Auth Guard & Surge Shield",
+            desc: "Protects backend services by verifying caller identity, shaping traffic spikes, and assigning end-to-end trace IDs.",
+            responsibilities: [
+              "Authenticates inbound requests and enforces role-based access rules.",
+              "Applies fair rate limits so sudden traffic spikes never overwhelm core services.",
+              "Attaches unique correlation IDs so every transaction is traceable end-to-end."
+            ],
+            receivesFrom: "External client applications",
+            deliversTo: "Core Service and Cache / Rate-Limit Store",
+            businessValue: "High availability and protection against abusive bursts"
+          },
+          {
+            id: "app", label: "Core Service", sub: "Business Rules Engine", x: 455, y: 120, w: 170, h: 64, color: "#0f766e",
+            role: "Core Domain Orchestrator",
+            desc: "Executes core business rules, validates transactions, and coordinates reliable data persistence and downstream notifications.",
+            responsibilities: [
+              "Applies business validations and domain calculations cleanly.",
+              "Persists business records and outbound events together atomically.",
+              "Protects user experience with graceful error messages and fault isolation."
+            ],
+            receivesFrom: "API Edge and Event Broker subscriptions",
+            deliversTo: "Primary Database and Event Broker",
+            businessValue: "Accurate, auditable business execution"
+          },
+          {
+            id: "cache", label: "Redis Cache", sub: "Speed & Deduplication", x: 230, y: 20, w: 145, h: 56, color: "#b91c1c",
+            role: "Sub-Millisecond Speed & Duplicate Guard",
+            desc: "Stores hot read data, rate-limit counters, and duplicate-prevention keys in memory for instant responses.",
+            responsibilities: [
+              "Serves frequent lookups in under a millisecond without hitting disk.",
+              "Maintains real-time rate-limit token balances.",
+              "Prevents duplicate processing during retries."
+            ],
+            receivesFrom: "API Edge and Core Service",
+            deliversTo: "Instant lookup & deduplication confirmations",
+            businessValue: "Sub-millisecond speed and zero duplicate transactions"
+          },
+          {
+            id: "db", label: "Primary Database", sub: "System of Record", x: 700, y: 40, w: 155, h: 64, color: "#4338ca",
+            role: "Durable Transactional Ledger",
+            desc: "Authoritative store for business records, audit history, and reliable outbound event records.",
+            responsibilities: [
+              "Stores business entities with ACID durability and audit timestamps.",
+              "Persists outbound event records alongside business data to eliminate dual-write loss."
+            ],
+            receivesFrom: "Core Service writes",
+            deliversTo: "Consistent queries and reliable event relays",
+            businessValue: "Zero data loss and full compliance auditability"
+          },
+          {
+            id: "broker", label: "Event Broker", sub: "Async Streams & DLQ", x: 700, y: 195, w: 155, h: 64, color: "#7e22ce",
+            role: "Asynchronous Event Backbone",
+            desc: "Decouples services in time by streaming events reliably and isolating failed messages into Dead Letter Queues.",
+            responsibilities: [
+              "Streams domain events asynchronously to subscribing services.",
+              "Buffers traffic surges and isolates unprocessable messages safely."
+            ],
+            receivesFrom: "Core Service and Outbox relays",
+            deliversTo: "Downstream subscribers and analytics",
+            businessValue: "Resilient, non-blocking scalability"
+          }
+        ],
+        edges: [
+          { from: "client", to: "edge", label: "HTTPS + Trace", flow: "read", color: "#38bdf8" },
+          { from: "edge", to: "cache", label: "Token Check", flow: "read", color: "#f43f5e" },
+          { from: "edge", to: "app", label: "Route", flow: "write", color: "#22c55e" },
+          { from: "app", to: "db", label: "SQL / Outbox", flow: "write", color: "#818cf8" },
+          { from: "db", to: "broker", label: "Outbox Relay", flow: "async", color: "#c084fc" },
+          { from: "broker", to: "app", label: "Idempotent Sub", flow: "async", color: "#f59e0b" }
+        ]
+      },
+      sequences: [
+        {
+          id: "happy-write",
+          name: "1. Verified Write & Reliable Event Sync",
+          participants: ["Customer", "API Edge", "Service API", "Business Engine", "Audit Ledger", "Event Bus"],
+          steps: [
+            { from: 0, to: 1, kind: "REQ", label: "Submit Business Request [Trace ID]", file: "Edge Security & Traceability", story: "Customer submits a request; API Edge attaches an end-to-end correlation ID.", payload: "{ \"item\": \"demo\", \"qty\": 5 }" },
+            { from: 1, to: 2, kind: "REQ", label: "Forward Authenticated Request", file: "Access & Rate Protection", story: "Identity and rate limits pass; input validation succeeds.", payload: "Verified Request Context" },
+            { from: 2, to: 3, kind: "REQ", label: "Execute Core Business Rule", file: "Domain Orchestration", story: "Applies business rules and calculations reliably.", payload: "{ \"action\": \"create\", \"item\": \"demo\", \"qty\": 5 }" },
+            { from: 3, to: 4, kind: "REQ", label: "Save Record & Outbox Atomically", file: "Zero-Loss Audit Ledger", story: "Business record and outbound notification commit together in one atomic transaction.", payload: "Atomic Save: Business Record + Outbound Event" },
+            { from: 4, to: 3, kind: "RES", label: "Atomic Commit Confirmed", file: "Zero-Loss Audit Ledger", story: "Database confirms zero dual-write loss back to Business Engine.", payload: "COMMIT OK (id=101)" },
+            { from: 3, to: 2, kind: "RES", label: "Return Business Confirmation", file: "Domain Orchestration", story: "Prepares standardized customer confirmation.", payload: "{ \"id\": 101, \"status\": \"CREATED\" }" },
+            { from: 2, to: 0, kind: "RES", label: "201 Created Uniform Response", file: "Standard Customer Contract", story: "Customer receives uniform confirmation with tracking ID.", payload: "{ \"status\": 201, \"correlationId\": \"...\" }" },
+            { from: 4, to: 5, kind: "EVT", label: "Stream Reliable Domain Event", file: "Enterprise Event Distribution", story: "Background relay publishes guaranteed event to downstream subscribers.", payload: "{ \"eventType\": \"CreatedEvent\" }" }
+          ]
+        }
+      ],
+      dataFlows: [
+        { stage: "1. Front Door", title: "Identity & Traceability", file: "Edge Security", before: "Raw Customer Request", after: "Authenticated Request + Tracking ID" },
+        { stage: "2. Traffic Guard", title: "Validation & Rate Shield", file: "Protection Gate", before: "Untrusted Input", after: "Validated Business Payload" },
+        { stage: "3. Core Engine", title: "Business Rules & Math", file: "Domain Logic", before: "Input Request", after: "Verified Business Result" },
+        { stage: "4. Audit Ledger", title: "Zero-Loss Persistence", file: "Atomic Outbox", before: "Pending Mutation", after: "Committed Record + Outbound Event" },
+        { stage: "5. Event Bus", title: "Downstream Sync", file: "Streaming Relay", before: "Queued Outbox Event", after: "Delivered Enterprise Notification" }
+      ],
+      endpoints: [
+        { method: "GET", path: "/health/ready", summary: "Verify service readiness and database/cache availability", file: "Operational Health Check", curl: "curl -s http://localhost:8080/health/ready", response: "{ \"status\": \"UP\" }" }
+      ],
+      events: [
+        { topic: "domain.events.stream", key: "Aggregate ID", producer: "Audit Outbox Relay", consumer: "Downstream Subscribers", dlq: "domain.events.DLQ", schema: "{ \"eventId\": \"uuid\", \"eventType\": \"CREATED\" }" }
+      ],
+      tables: [
+        { name: "outbox_events", purpose: "Guarantees zero dual-write loss between DB and broker", columns: ["id (PK)", "aggregate_type", "aggregate_id", "event_type", "payload", "status", "created_at"] }
+      ],
+      errors: [
+        { code: "ERR_RESOURCE_NOT_FOUND", status: 404, en: "Requested resource not found: {0}", hint: "Verify identifier" }
+      ],
+      configs: [
+        { key: "APP_ENV", defaultVal: "dev", desc: "Active runtime profile (dev, test, prod)" }
+      ],
+      performance: {
+        summary: [
+          { metric: "Target Throughput", value: "{TARGET_RPS}", target: "Charter SLA", status: "Template" },
+          { metric: "P99 Latency", value: "{TARGET_P99}", target: "< 120 ms", status: "Template" }
+        ],
+        hops: []
+      }
+    };
+  </script>
+
+  <script>
+    (function () {
+      const D = window.SERVICE_DATA;
+      const $ = (s, r = document) => r.querySelector(s);
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+
+      $("#brandTitle").textContent = D.title;
+      $("#brandStack").textContent = D.stackBadge;
+      document.title = `${D.title} — Visual Architecture Portal`;
+
+      const sections = [
+        { id: "overview", label: "🏠 Overview" },
+        { id: "block-diagram", label: "🧱 Animated Block Diagram" },
+        { id: "sequence-movie", label: "🎬 Sequence Movie Player" },
+        { id: "data-flow", label: "🌊 Animated Data Flow" },
+        { id: "apis", label: "🔌 Business APIs" },
+        { id: "events", label: "📨 Event Streams" },
+        { id: "database", label: "🗄️ Data Ledgers" },
+        { id: "errors", label: "⚠️ Customer Care Matrix" },
+        { id: "ops", label: "🚀 Operational Controls" },
+        { id: "perf", label: "⚡ SLA Commitments" }
+      ];
+
+      $("#sidebarNav").innerHTML = sections.map(s => `<a class="nav-link" href="#${s.id}">${s.label}</a>`).join("");
+
+      $("#mainContent").innerHTML = `
+        <section id="overview">
+          <h1>${esc(D.title)}</h1>
+          <p class="subtitle">${esc(D.tagline)}</p>
+          <div class="grid grid-3">
+            ${D.summaryCards.map(c => `<div class="card"><div style="color:var(--muted);font-size:.8rem">${esc(c.label)}</div><div style="font-size:1.25rem;font-weight:700;margin:4px 0">${esc(c.value)}</div><div style="color:var(--muted);font-size:.82rem">${esc(c.sub)}</div></div>`).join("")}
+          </div>
+        </section>
+
+        <section id="block-diagram">
+          <div class="section-head">
+            <h2>🧱 Animated Block & Topology Diagram</h2>
+            <div class="controls" id="flowFilters"></div>
+          </div>
+          <div class="stage-box">
+            <div class="svg-wrap"><svg id="topoSvg" viewBox="0 0 900 290"></svg></div>
+            <div id="nodeInspector" class="card" style="margin-top:14px">Click any component above to view its business role, key responsibilities, data interactions, and reliability guarantees.</div>
+          </div>
+        </section>
+
+        <section id="sequence-movie">
+          <div class="section-head">
+            <h2>🎬 Animated Sequence Diagram ("The 2-Hour Movie")</h2>
+            <div class="controls" id="seqScenarios"></div>
+          </div>
+          <div class="stage-box">
+            <div class="controls">
+              <button class="btn primary" id="seqPlayBtn">▶ Play Movie</button>
+              <button class="btn" id="seqPrevBtn">⏮ Prev</button>
+              <button class="btn" id="seqNextBtn">⏭ Next</button>
+              <button class="btn" id="seqResetBtn">↺ Reset</button>
+              <button class="btn active" id="seqLoopBtn" title="Continuous Loop">🔁 Loop: ON</button>
+              <select id="seqIcon" class="btn" title="Choose tiny moving request badge">
+                <option value="carrier" selected>🔹 Micro Request Pill</option>
+                <option value="envelope">✉️ Micro Envelope</option>
+                <option value="packet">💎 Micro Data Packet</option>
+              </select>
+              <select id="seqSpeed" class="btn" title="Animation speed">
+                <option value="7000,2800">0.5x Ultra Slow</option>
+                <option value="4500,2000" selected>1x Gentle Glide</option>
+                <option value="2500,1200">1.5x Steady</option>
+                <option value="1100,600">2.5x Fast</option>
+              </select>
+              <span id="seqStatus" class="pill" style="margin-left:auto">📨 Ready</span>
+              <span id="seqCounter" style="color:var(--muted);font-size:.86rem">Step 0 / 0</span>
+            </div>
+            <div class="svg-wrap" id="seqSvgWrap">
+              <svg id="seqSvg" viewBox="0 0 920 340"></svg>
+              <div id="seqLogoPopover" class="logo-popover"></div>
+            </div>
+            <div class="narrator">
+              <div class="card" id="seqStory">Press <b>▶ Play</b> or <b>⏭ Next</b> to watch the request flow step-by-step like a movie.</div>
+              <div class="card"><div style="font-size:.8rem;color:var(--muted);margin-bottom:6px">Live Payload / Trace Inspector</div><pre id="seqPayload">{}</pre></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="data-flow">
+          <div class="section-head"><h2>🌊 Animated Data Flow Pipeline (DFD)</h2></div>
+          <div class="stage-box">
+            <div class="svg-wrap"><svg id="dfdSvg" viewBox="0 0 920 170"></svg></div>
+            <div id="dfdInspector" class="card" style="margin-top:14px">Click any transformation stage to inspect Before ➔ After payload state.</div>
+          </div>
+        </section>
+
+        <section id="apis">
+          <div class="section-head"><h2>🔌 Business Capabilities & API Catalog</h2></div>
+          <div class="grid" id="apiCards"></div>
+        </section>
+
+        <section id="events">
+          <div class="section-head"><h2>📨 Real-Time Event Streams</h2></div>
+          <div class="grid grid-2" id="eventCards"></div>
+        </section>
+
+        <section id="database">
+          <div class="section-head"><h2>🗄️ Data Ledgers & Entities</h2></div>
+          <div class="grid grid-2" id="tableCards"></div>
+        </section>
+
+        <section id="errors">
+          <div class="section-head"><h2>⚠️ Customer Care & Error Catalog Matrix</h2></div>
+          <div class="card" style="overflow-x:auto"><table id="errorTable"></table></div>
+        </section>
+
+        <section id="ops">
+          <div class="section-head"><h2>🚀 Operational Readiness & Controls</h2></div>
+          <div class="card" style="overflow-x:auto"><table id="configTable"></table></div>
+        </section>
+
+        <section id="perf">
+          <div class="section-head"><h2>⚡ Platform Capacity & SLA Commitments</h2></div>
+          <div class="grid grid-2" id="perfGrid"></div>
+        </section>
+      `;
+
+      // Render APIs, Events, Tables, Errors, Configs, Perf
+      $("#apiCards").innerHTML = D.endpoints.map((e, i) => `
+        <div class="card" id="api-${i}">
+          <div><span class="pill ${e.method.toLowerCase() === 'get' ? 'get' : 'post'}">${esc(e.method)}</span> <code>${esc(e.path)}</code>
+            <button class="btn copy-btn" data-copy="${esc(e.curl)}">Copy cURL</button>
+          </div>
+          <p style="margin:8px 0;color:var(--muted)">${esc(e.summary)} • <code>${esc(e.file)}</code></p>
+          <div class="grid grid-2">
+            <div><div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">cURL Command</div><pre>${esc(e.curl)}</pre></div>
+            <div><div style="font-size:.78rem;color:var(--muted);margin-bottom:4px">Sample Response</div><pre>${esc(e.response)}</pre></div>
+          </div>
+        </div>`).join("");
+
+      $("#eventCards").innerHTML = D.events.map((ev, i) => `
+        <div class="card" id="evt-${i}">
+          <span class="pill event">TOPIC</span> <b><code>${esc(ev.topic)}</code></b>
+          <p style="color:var(--muted);font-size:.86rem">Key: <code>${esc(ev.key)}</code> | Producer: <code>${esc(ev.producer)}</code> | Consumer: <code>${esc(ev.consumer)}</code> | DLQ: <code>${esc(ev.dlq)}</code></p>
+          <pre>${esc(ev.schema)}</pre>
+        </div>`).join("");
+
+      $("#tableCards").innerHTML = D.tables.map((t, i) => `
+        <div class="card" id="tbl-${i}">
+          <b>🗄️ <code>${esc(t.name)}</code></b>
+          <p style="color:var(--muted);font-size:.86rem">${esc(t.purpose)}</p>
+          <div>${t.columns.map(c => `<span class="pill">${esc(c)}</span>`).join("")}</div>
+        </div>`).join("");
+
+      $("#errorTable").innerHTML = `<thead><tr><th>Code</th><th>HTTP</th><th>Message</th><th>Hint</th></tr></thead><tbody>` +
+        D.errors.map((er, i) => `<tr id="err-${i}"><td><code>${esc(er.code)}</code></td><td>${esc(er.status)}</td><td>${esc(er.en)}</td><td style="color:var(--muted)">${esc(er.hint || "")}</td></tr>`).join("") + `</tbody>`;
+
+      $("#configTable").innerHTML = `<thead><tr><th>Variable / Script</th><th>Default / Command</th><th>Purpose</th></tr></thead><tbody>` +
+        D.configs.map((cfg, i) => `<tr id="cfg-${i}"><td><code>${esc(cfg.key)}</code></td><td><code>${esc(cfg.defaultVal)}</code></td><td>${esc(cfg.desc)}</td></tr>`).join("") + `</tbody>`;
+
+      $("#perfGrid").innerHTML = D.performance.summary.map(p => `
+        <div class="card"><div style="color:var(--muted);font-size:.82rem">${esc(p.metric)}</div>
+        <div style="font-size:1.35rem;font-weight:700">${esc(p.value)}</div>
+        <div style="color:var(--muted);font-size:.82rem">Target: ${esc(p.target)} • ${esc(p.status)}</div></div>`).join("");
+
+      // Copy buttons
+      document.addEventListener("click", e => {
+        const b = e.target.closest("[data-copy]");
+        if (!b) return;
+        navigator.clipboard?.writeText(b.getAttribute("data-copy"));
+        const old = b.textContent; b.textContent = "Copied!"; setTimeout(() => b.textContent = old, 1200);
+      });
+
+      // Theme toggle
+      $("#themeToggle").onclick = () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+      };
+
+      // --- ANIMATED TOPOLOGY DIAGRAM ---
+      let activeFlow = "all";
+      const flowNames = { all: "All Flows", read: "Read Path", write: "Write + Outbox", async: "Async Events" };
+      $("#flowFilters").innerHTML = D.architecture.flows.map(f =>
+        `<button class="btn ${f === 'all' ? 'active' : ''}" data-flow="${f}">${flowNames[f] || f}</button>`).join("");
+      $("#flowFilters").onclick = e => {
+        const btn = e.target.closest("[data-flow]");
+        if (!btn) return;
+        activeFlow = btn.dataset.flow;
+        document.querySelectorAll("#flowFilters .btn").forEach(b => b.classList.toggle("active", b === btn));
+        renderTopology();
+      };
+
+      let topoAnimId = null;
+      function renderTopology() {
+        if (topoAnimId) cancelAnimationFrame(topoAnimId);
+        const svg = $("#topoSvg");
+        const nodes = Object.fromEntries(D.architecture.nodes.map(n => [n.id, n]));
+        const visibleEdges = D.architecture.edges.filter(ed => activeFlow === "all" || ed.flow === activeFlow);
+
+        let pathsHtml = "", labelsHtml = "";
+        visibleEdges.forEach((ed, idx) => {
+          const a = nodes[ed.from], b = nodes[ed.to];
+          const x1 = a.x + a.w / 2, y1 = a.y + a.h / 2, x2 = b.x + b.w / 2, y2 = b.y + b.h / 2;
+          const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2 - (idx % 2 === 0 ? 18 : -18);
+          const d = `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
+          pathsHtml += `<path id="edge-${idx}" d="${d}" fill="none" stroke="${ed.color}" stroke-opacity="0.45" stroke-width="2.4" class="flow-line"/>`;
+          pathsHtml += `<circle id="pkt-${idx}" r="5" fill="${ed.color}" style="filter:drop-shadow(0 0 6px ${ed.color})"></circle>`;
+          labelsHtml += `<text x="${cx}" y="${cy - 6}" fill="#cbd5e1" font-size="11" text-anchor="middle">${esc(ed.label)}</text>`;
+        });
+
+        const nodesHtml = D.architecture.nodes.map(n => `
+          <g class="node-box" data-node="${esc(n.id)}" transform="translate(${n.x},${n.y})">
+            <rect width="${n.w}" height="${n.h}" rx="12" fill="${n.color}" stroke="#64748b" stroke-width="1.5"/>
+            <text x="${n.w/2}" y="27" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">${esc(n.label)}</text>
+            <text x="${n.w/2}" y="46" fill="#e2e8f0" font-size="11" text-anchor="middle">${esc(n.sub)}</text>
+          </g>`).join("");
+
+        svg.innerHTML = pathsHtml + labelsHtml + nodesHtml;
+        svg.querySelectorAll("[data-node]").forEach(g => {
+          g.onclick = () => {
+            const n = nodes[g.dataset.node];
+            svg.querySelectorAll("[data-node]").forEach(x => x.classList.remove("node-active"));
+            g.classList.add("node-active");
+            const respList = (n.responsibilities || []).map(r => `<li style="margin:4px 0">${esc(r)}</li>`).join("");
+            $("#nodeInspector").innerHTML = `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+                <div>
+                  <span style="font-size:1.08rem;font-weight:700">${esc(n.label)}</span>
+                  <span class="pill" style="margin-left:8px;background:rgba(56,189,248,0.14);color:var(--accent);border-color:rgba(56,189,248,0.4)">${esc(n.role || n.sub)}</span>
+                </div>
+                <span class="pill get">✅ ${esc(n.businessValue || "Production Core Component")}</span>
+              </div>
+              <p style="margin:0 0 12px;color:var(--text)">${esc(n.desc)}</p>
+              <div class="grid grid-2">
+                <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:10px;padding:12px">
+                  <div style="font-size:.82rem;font-weight:700;color:var(--accent);margin-bottom:6px">WHAT THIS COMPONENT DOES</div>
+                  <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:.87rem">${respList}</ul>
+                </div>
+                <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:.87rem">
+                  <div style="font-size:.82rem;font-weight:700;color:var(--accent);margin-bottom:8px">ECOSYSTEM INTERACTIONS</div>
+                  <div style="margin-bottom:8px"><b>Receives From:</b> <span style="color:var(--muted)">${esc(n.receivesFrom || "Upstream callers")}</span></div>
+                  <div style="margin-bottom:8px"><b>Delivers To:</b> <span style="color:var(--muted)">${esc(n.deliversTo || "Downstream services")}</span></div>
+                  <div><b>Business Impact:</b> <span style="color:#4ade80">${esc(n.businessValue || "")}</span></div>
+                </div>
+              </div>`;
+          };
+        });
+        const firstNode = svg.querySelector('[data-node="edge"]') || svg.querySelector('[data-node]');
+        if (firstNode) firstNode.onclick();
+
+        const start = performance.now();
+        function tick(now) {
+          const t = (now - start) / 6500;
+          visibleEdges.forEach((_, idx) => {
+            const p = svg.querySelector(`#edge-${idx}`), c = svg.querySelector(`#pkt-${idx}`);
+            if (!p || !c) return;
+            const len = p.getTotalLength();
+            const pt = p.getPointAtLength(((t + idx * 0.23) % 1) * len);
+            c.setAttribute("cx", pt.x); c.setAttribute("cy", pt.y);
+          });
+          topoAnimId = requestAnimationFrame(tick);
+        }
+        topoAnimId = requestAnimationFrame(tick);
+      }
+      renderTopology();
+
+      // --- ANIMATED SEQUENCE MOVIE PLAYER (Gentle Shooting-Star Glide + Processing at Each Leg + Continuous Loop) ---
+      let curSeqIdx = 0, curStep = -1, isSeqPlaying = false, seqLoop = true, seqStepTimer = null, seqAnimId = null;
+      $("#seqScenarios").innerHTML = D.sequences.map((s, i) =>
+        `<button class="btn ${i === 0 ? 'active' : ''}" data-seq="${i}">${esc(s.name)}</button>`).join("");
+      $("#seqScenarios").onclick = e => {
+        const b = e.target.closest("[data-seq]"); if (!b) return;
+        curSeqIdx = Number(b.dataset.seq); curStep = -1; stopSeq();
+        document.querySelectorAll("#seqScenarios .btn").forEach(x => x.classList.toggle("active", x === b));
+        renderSequence();
+      };
+
+      function getSpeedTiming() {
+        const parts = String($("#seqSpeed").value || "4500,2000").split(",").map(Number);
+        return { glideMs: parts[0] || 4500, processMs: parts[1] || 2000 };
+      }
+
+      function getStepKind(st) {
+        // Strict direction rule: moving backward is always Response (RES); moving forward is Request (REQ) or Async Event (EVT)
+        if (st.to < st.from) return "RES";
+        if (st.kind === "EVT") return "EVT";
+        const txt = `${st.label} ${st.file} ${st.story}`.toLowerCase();
+        if (txt.includes("kafka") || txt.includes("stream") || txt.includes("broker")) return "EVT";
+        return "REQ";
+      }
+
+      const LEG_PALETTES = {
+        REQ: [
+          { main: "#38bdf8", dark: "#075985", tag: "REQ" },
+          { main: "#818cf8", dark: "#312e81", tag: "REQ" },
+          { main: "#f59e0b", dark: "#78350f", tag: "REQ" },
+          { main: "#2dd4bf", dark: "#134e4a", tag: "REQ" },
+          { main: "#fb7185", dark: "#881337", tag: "REQ" },
+          { main: "#fb923c", dark: "#7c2d12", tag: "REQ" }
+        ],
+        RES: [
+          { main: "#10b981", dark: "#065f46", tag: "RES" },
+          { main: "#4ade80", dark: "#14532d", tag: "RES" },
+          { main: "#22d3ee", dark: "#164e63", tag: "RES" },
+          { main: "#a3e635", dark: "#365314", tag: "RES" }
+        ],
+        EVT: [
+          { main: "#a855f7", dark: "#581c87", tag: "EVT" },
+          { main: "#e879f9", dark: "#701a75", tag: "EVT" },
+          { main: "#c084fc", dark: "#4c1d95", tag: "EVT" }
+        ]
+      };
+
+      function getPalette(kind, stepIdx = 0) {
+        const list = LEG_PALETTES[kind] || LEG_PALETTES.REQ;
+        return list[Math.max(0, stepIdx) % list.length];
+      }
+
+      function getTravelerShape(iconType, kind, stepIdx = 0) {
+        const palette = getPalette(kind, stepIdx);
+        const wake = `
+          <g id="travelerWake">
+            <polygon points="-28,-1.5 -13,-4.5 -13,4.5 -28,1.5" fill="${palette.main}" opacity="0.32"/>
+            <line x1="-24" y1="0" x2="-14" y2="0" stroke="${palette.main}" stroke-width="1.2" stroke-linecap="round" opacity="0.72"/>
+          </g>`;
+
+        if (iconType === "packet") {
+          return `${wake}
+            <g id="travelerBody">
+              <polygon points="0,-7 8,0 0,7 -8,0" fill="${palette.dark}" stroke="${palette.main}" stroke-width="1.4"/>
+              <circle cx="0" cy="0" r="2.2" fill="#f8fafc"/>
+            </g>`;
+        }
+        if (iconType === "envelope") {
+          return `${wake}
+            <g id="travelerBody">
+              <rect x="-11" y="-6.5" width="22" height="13" rx="3" fill="${palette.dark}" stroke="${palette.main}" stroke-width="1.3"/>
+              <path d="M -10,-5 L 0,1 L 10,-5" fill="none" stroke="#e0f2fe" stroke-width="1.1" stroke-linecap="round"/>
+              <text x="0" y="5" fill="${palette.main}" font-size="4.6" font-weight="800" text-anchor="middle">${palette.tag}</text>
+            </g>`;
+        }
+        return `${wake}
+          <g id="travelerBody">
+            <rect x="-13" y="-6" width="26" height="12" rx="6" fill="${palette.dark}" stroke="${palette.main}" stroke-width="1.45"/>
+            <circle cx="-8.5" cy="0" r="2" fill="${palette.main}"/>
+            <text x="3.5" y="2.2" fill="#f8fafc" font-size="6.4" font-weight="800" text-anchor="middle">${palette.tag}</text>
+          </g>`;
+      }
+
+      function renderSequence() {
+        const seq = D.sequences[curSeqIdx], svg = $("#seqSvg");
+        const cols = seq.participants.length, w = 920, pad = 75;
+        const stepX = (w - pad * 2) / Math.max(1, cols - 1);
+        const xs = seq.participants.map((_, i) => pad + i * stepX);
+        const rowH = 46, topY = 58, h = Math.max(300, topY + (seq.steps.length + 1) * rowH + 28);
+        svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
+        const logoPal = curStep >= 0 ? getPalette(getStepKind(seq.steps[curStep]), curStep) : getPalette("REQ", 0);
+
+        let html = seq.participants.map((p, i) => {
+          const active = curStep >= 0 && (seq.steps[curStep].from === i || seq.steps[curStep].to === i);
+          const isTarget = curStep >= 0 && seq.steps[curStep].to === i;
+          return `
+            <line x1="${xs[i]}" y1="46" x2="${xs[i]}" y2="${h - 14}" stroke="${active ? '#38bdf8' : '#334155'}" stroke-width="${active ? 2.4 : 1.4}" stroke-dasharray="5 5"/>
+            <rect x="${xs[i] - 58}" y="10" width="116" height="34" rx="8" fill="${isTarget ? '#0369a1' : active ? '#0284c7' : '#1e293b'}" stroke="${active ? '#38bdf8' : '#475569'}" stroke-width="${active ? 2 : 1.2}"/>
+            <text x="${xs[i]}" y="31" fill="#fff" font-size="11.5" font-weight="700" text-anchor="middle">${esc(p)}</text>`;
+        }).join("");
+
+        seq.steps.forEach((st, idx) => {
+          const y = topY + (idx + 1) * rowH;
+          const x1 = xs[st.from], x2 = xs[st.to];
+          const done = idx <= curStep, isCur = idx === curStep;
+          const k = getStepKind(st);
+          const color = isCur ? "#38bdf8" : done ? (k === "RES" ? "#10b981" : "#22c55e") : "#475569";
+
+          if (idx > 0 && idx <= curStep) {
+            const prev = seq.steps[idx - 1];
+            const prevX = xs[prev.to], prevY = topY + idx * rowH;
+            html += `<line x1="${prevX}" y1="${prevY}" x2="${prevX}" y2="${y}" stroke="#38bdf8" stroke-width="${isCur ? 2.8 : 1.8}" opacity="${isCur ? 0.9 : 0.45}"/>`;
+            if (prevX !== x1) {
+              html += `<line x1="${prevX}" y1="${y}" x2="${x1}" y2="${y}" stroke="#a855f7" stroke-width="2" stroke-dasharray="4 4" opacity="0.75"/>`;
+            }
+          }
+
+          html += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${color}" stroke-width="${isCur ? 3.2 : 1.7}" stroke-dasharray="${k === 'RES' ? '7 4' : isCur ? '6 4' : 'none'}" opacity="${done ? 1 : 0.35}"/>`;
+          const dir = x2 >= x1 ? -8 : 8;
+          html += `<polygon points="${x2},${y} ${x2+dir},${y-5} ${x2+dir},${y+5}" fill="${color}" opacity="${done ? 1 : 0.4}"/>`;
+          html += `<text x="${(x1+x2)/2}" y="${y - 12}" fill="${isCur ? '#f8fafc' : '#94a3b8'}" font-size="11" font-weight="${isCur ? 700 : 400}" text-anchor="middle">${idx + 1}. ${esc(st.label)}</text>`;
+          if (isCur) {
+            html += `
+              <g id="legProcessor" transform="translate(${x2}, ${y})" style="display:none">
+                <circle r="11" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-dasharray="4 3">
+                  <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2.2s" repeatCount="indefinite"/>
+                </circle>
+                <circle r="5" fill="#22c55e" opacity="0.3">
+                  <animate attributeName="r" values="4;10;4" dur="1.5s" repeatCount="indefinite"/>
+                </circle>
+                <rect x="-34" y="10" width="68" height="14" rx="7" fill="#064e3b" stroke="#22c55e" stroke-width="0.9"/>
+                <text x="0" y="19.5" fill="#bbf7d0" font-size="8.2" font-weight="700" text-anchor="middle">Processing...</text>
+              </g>`;
+          }
+        });
+
+        const stepKind = curStep >= 0 ? getStepKind(seq.steps[curStep]) : "REQ";
+        html += `<g id="seqTraveler" style="display:none;cursor:pointer;filter:drop-shadow(0 0 8px ${logoPal.main})"><title>Click to inspect actual request/response payload</title><circle r="19" fill="transparent"/>${getTravelerShape($("#seqIcon").value, stepKind, Math.max(0, curStep))}</g>`;
+
+        svg.innerHTML = html;
+        hideLogoPopover();
+        $("#seqCounter").textContent = `Step ${Math.max(0, curStep + 1)} / ${seq.steps.length}`;
+
+        const travelerEl = $("#seqTraveler");
+        if (travelerEl) {
+          travelerEl.onclick = e => {
+            e.stopPropagation();
+            if (curStep < 0) return;
+            if (isSeqPlaying) {
+              if (seqAnimId) { cancelAnimationFrame(seqAnimId); seqAnimId = null; }
+              stopSeq();
+            }
+            showLogoPopover(seq, curStep);
+          };
+        }
+
+        if (curStep >= 0) {
+          const st = seq.steps[curStep];
+          $("#seqStory").innerHTML = `<b>Step ${curStep + 1}: ${esc(st.label)}</b><p style="margin:6px 0">${esc(st.story)}</p><div style="font-size:.82rem;color:var(--accent)">Capability Stage: <b>${esc(st.file)}</b></div>`;
+          $("#seqPayload").textContent = st.payload;
+
+          const y = topY + (curStep + 1) * rowH;
+          const x1 = xs[st.from], x2 = xs[st.to];
+          const prev = curStep > 0 ? seq.steps[curStep - 1] : null;
+          const prevX = prev ? xs[prev.to] : x1;
+          const prevY = prev ? topY + curStep * rowH : y;
+          lastLogoPos = { cx: x1, cy: y, w, h };
+          animateSeq2D(prevX, prevY, x1, x2, y, stepKind, w, h);
+        } else {
+          $("#seqStatus").textContent = "📨 Ready";
+          $("#seqStory").innerHTML = `Press <b>▶ Play Movie</b> to watch the request travel forward, process at each leg, return responses backward, and descend vertically along every lifeline continuously. Click the moving badge anytime to inspect its payload!`;
+          $("#seqPayload").textContent = "{}";
+        }
+      }
+
+      let lastLogoPos = { cx: 0, cy: 0, w: 920, h: 340 };
+      function hideLogoPopover() {
+        const pop = $("#seqLogoPopover");
+        if (pop) pop.classList.remove("open");
+      }
+
+      function showLogoPopover(seq, stepIdx) {
+        const pop = $("#seqLogoPopover"); if (!pop) return;
+        const st = seq.steps[stepIdx];
+        const kind = getStepKind(st);
+        const pal = getPalette(kind, stepIdx);
+        const fromName = seq.participants[st.from], toName = seq.participants[st.to];
+        const pctX = Math.min(78, Math.max(22, (lastLogoPos.cx / Math.max(1, lastLogoPos.w)) * 100));
+        const pctY = (lastLogoPos.cy / Math.max(1, lastLogoPos.h)) * 100;
+        const above = pctY > 52;
+
+        pop.style.left = `${pctX}%`;
+        pop.style.top = `${pctY}%`;
+        pop.style.transform = above ? "translate(-50%, calc(-100% - 16px))" : "translate(-50%, 16px)";
+        pop.style.borderColor = pal.main;
+        pop.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+            <span class="pill" style="background:${pal.dark};color:${pal.main};border-color:${pal.main};margin:0">${pal.tag} • ${esc(fromName)} ➔ ${esc(toName)}</span>
+            <div style="display:flex;gap:6px">
+              <button class="btn primary" id="popResumeBtn" style="padding:3px 8px;font-size:.75rem">▶ Resume</button>
+              <button class="btn" id="popCloseBtn" style="padding:3px 8px;font-size:.75rem">✕</button>
+            </div>
+          </div>
+          <div style="font-size:.86rem;font-weight:700">${stepIdx + 1}. ${esc(st.label)}</div>
+          <div style="font-size:.77rem;color:var(--muted);margin-top:2px">Stage: <b>${esc(st.file)}</b></div>
+          <pre>${esc(st.payload)}</pre>`;
+        pop.classList.add("open");
+
+        $("#popCloseBtn").onclick = ev => { ev.stopPropagation(); hideLogoPopover(); };
+        $("#popResumeBtn").onclick = ev => {
+          ev.stopPropagation();
+          hideLogoPopover();
+          if (!isSeqPlaying) $("#seqPlayBtn").click();
+        };
+      }
+
+      function easeInOutSine(p) {
+        return -(Math.cos(Math.PI * p) - 1) / 2;
+      }
+
+      function animateSeq2D(prevX, prevY, x1, x2, y, stepKind, viewW, viewH) {
+        if (seqAnimId) cancelAnimationFrame(seqAnimId);
+        const traveler = $("#seqTraveler"); if (!traveler) return;
+        const wake = $("#travelerWake");
+        const { glideMs } = getSpeedTiming();
+
+        const rawSegs = [];
+        if (prevY !== y) rawSegs.push({ xA: prevX, yA: prevY, xB: prevX, yB: y, mode: "DOWN" });
+        if (prevX !== x1) rawSegs.push({ xA: prevX, yA: y, xB: x1, yB: y, mode: "HANDOFF" });
+        rawSegs.push({ xA: x1, yA: y, xB: x2, yB: y, mode: stepKind });
+
+        const totalDist = rawSegs.reduce((acc, s) => acc + Math.hypot(s.xB - s.xA, s.yB - s.yA), 0) || 1;
+        let acc = 0;
+        const segs = rawSegs.map(s => {
+          const d = Math.hypot(s.xB - s.xA, s.yB - s.yA);
+          const tStart = acc / totalDist;
+          acc += d;
+          const tEnd = acc / totalDist;
+          return { ...s, tStart, tEnd };
+        });
+
+        traveler.style.display = "block";
+        const t0 = performance.now();
+
+        function step(now) {
+          const raw = Math.min(1, (now - t0) / glideMs);
+          const p = easeInOutSine(raw);
+          const seg = segs.find(s => p <= s.tEnd) || segs[segs.length - 1];
+          const localT = seg.tEnd === seg.tStart ? 1 : Math.min(1, Math.max(0, (p - seg.tStart) / (seg.tEnd - seg.tStart)));
+          const cx = seg.xA + (seg.xB - seg.xA) * localT;
+          const cy = seg.yA + (seg.yB - seg.yA) * localT;
+          lastLogoPos = { cx, cy, w: viewW, h: viewH };
+
+          traveler.setAttribute("transform", `translate(${cx}, ${cy})`);
+          if (wake) {
+            if (seg.mode === "DOWN") {
+              wake.setAttribute("transform", "rotate(90)");
+              $("#seqStatus").textContent = "⬇️ Moving down lifeline...";
+            } else {
+              const dir = seg.xB >= seg.xA ? 1 : -1;
+              wake.setAttribute("transform", `scale(${dir}, 1)`);
+              $("#seqStatus").textContent = seg.mode === "RES" ? "📤 Returning response..."
+                : seg.mode === "EVT" ? "📨 Streaming event..."
+                : seg.mode === "HANDOFF" ? "🔄 Routing to next service..."
+                : "📨 Carrying user request...";
+            }
+          }
+
+          if (raw < 1) {
+            seqAnimId = requestAnimationFrame(step);
+          } else {
+            if (wake) wake.setAttribute("transform", "scale(0, 0)");
+            const proc = $("#legProcessor");
+            if (proc) proc.style.display = "block";
+            $("#seqStatus").textContent = isSeqPlaying ? "⚙️ Processing at leg..." : "⚙️ Processed at leg";
+          }
+        }
+        seqAnimId = requestAnimationFrame(step);
+      }
+
+      function stopSeq() {
+        isSeqPlaying = false;
+        if (seqStepTimer) { clearTimeout(seqStepTimer); seqStepTimer = null; }
+        $("#seqPlayBtn").textContent = "▶ Play Movie";
+        if (curStep >= 0) $("#seqStatus").textContent = "⏸ Paused";
+      }
+
+      function scheduleNextStep() {
+        if (!isSeqPlaying) return;
+        const { glideMs, processMs } = getSpeedTiming();
+        seqStepTimer = setTimeout(() => {
+          if (!isSeqPlaying) return;
+          const seq = D.sequences[curSeqIdx];
+          if (curStep < seq.steps.length - 1) {
+            curStep++;
+            renderSequence();
+            scheduleNextStep();
+          } else if (seqLoop) {
+            curStep = 0;
+            renderSequence();
+            scheduleNextStep();
+          } else {
+            stopSeq();
+          }
+        }, glideMs + processMs);
+      }
+
+      function nextSeqStep() {
+        const seq = D.sequences[curSeqIdx];
+        if (curStep < seq.steps.length - 1) { curStep++; renderSequence(); }
+        else if (seqLoop) { curStep = 0; renderSequence(); }
+      }
+
+      $("#seqPlayBtn").onclick = () => {
+        if (isSeqPlaying) { stopSeq(); return; }
+        isSeqPlaying = true;
+        $("#seqPlayBtn").textContent = "⏸ Pause";
+        if (curStep < 0 || curStep >= D.sequences[curSeqIdx].steps.length - 1) curStep = 0;
+        else curStep++;
+        renderSequence();
+        scheduleNextStep();
+      };
+      $("#seqIcon").onchange = () => renderSequence();
+      $("#seqSpeed").onchange = () => { if (isSeqPlaying) { clearTimeout(seqStepTimer); scheduleNextStep(); } };
+      $("#seqLoopBtn").onclick = () => {
+        seqLoop = !seqLoop;
+        $("#seqLoopBtn").classList.toggle("active", seqLoop);
+        $("#seqLoopBtn").textContent = seqLoop ? "🔁 Loop: ON" : "🔁 Loop: OFF";
+      };
+      $("#seqNextBtn").onclick = () => { stopSeq(); nextSeqStep(); };
+      $("#seqPrevBtn").onclick = () => { stopSeq(); if (curStep > 0) { curStep--; renderSequence(); } };
+      $("#seqResetBtn").onclick = () => { stopSeq(); curStep = -1; renderSequence(); };
+      renderSequence();
+
+      // --- ANIMATED DATA FLOW DIAGRAM ---
+      (function renderDfd() {
+        const svg = $("#dfdSvg"), stages = D.dataFlows;
+        const w = 920, boxW = 148, gap = (w - stages.length * boxW) / Math.max(1, stages.length + 1);
+        let html = "";
+        stages.forEach((st, i) => {
+          const x = gap + i * (boxW + gap), y = 44;
+          if (i < stages.length - 1) {
+            const nx = gap + (i + 1) * (boxW + gap);
+            html += `<path id="dfd-e-${i}" d="M ${x + boxW} ${y + 38} L ${nx} ${y + 38}" stroke="#38bdf8" stroke-width="2.5" class="flow-line"/>`;
+            html += `<circle id="dfd-p-${i}" r="5" fill="#22c55e" style="filter:drop-shadow(0 0 6px #22c55e)"></circle>`;
+          }
+          html += `<g class="node-box" data-dfd="${i}" transform="translate(${x},${y})">
+            <rect width="${boxW}" height="76" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
+            <text x="${boxW/2}" y="25" fill="#38bdf8" font-size="11" font-weight="700" text-anchor="middle">${esc(st.stage)}</text>
+            <text x="${boxW/2}" y="45" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">${esc(st.title)}</text>
+            <text x="${boxW/2}" y="62" fill="#94a3b8" font-size="10" text-anchor="middle">${esc(st.file)}</text>
+          </g>`;
+        });
+        svg.innerHTML = html;
+        svg.querySelectorAll("[data-dfd]").forEach(g => {
+          g.onclick = () => {
+            const st = stages[Number(g.dataset.dfd)];
+            $("#dfdInspector").innerHTML = `<b>${esc(st.stage)}: ${esc(st.title)}</b> — <span style="color:var(--accent)">${esc(st.file)}</span><br/><div style="margin-top:6px"><b>Input State:</b> <code>${esc(st.before)}</code> ➔ <b>Delivered Output:</b> <code>${esc(st.after)}</code></div>`;
+          };
+        });
+        const firstDfd = svg.querySelector('[data-dfd="0"]');
+        if (firstDfd) firstDfd.onclick();
+        const t0 = performance.now();
+        function tick(now) {
+          const t = (now - t0) / 4200;
+          for (let i = 0; i < stages.length - 1; i++) {
+            const p = svg.querySelector(`#dfd-p-${i}`), e = svg.querySelector(`#dfd-e-${i}`);
+            if (!p || !e) continue;
+            const pt = e.getPointAtLength(((t + i * 0.2) % 1) * e.getTotalLength());
+            p.setAttribute("cx", pt.x); p.setAttribute("cy", pt.y);
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      })();
+
+      // --- TOP GLOBAL SEARCH INDEX ---
+      const searchIndex = [
+        ...sections.map(s => ({ cat: "Section", title: s.label, sub: "Jump to section", target: s.id })),
+        ...D.architecture.nodes.map(n => ({ cat: "Component", title: n.label, sub: `${n.role || n.sub} • ${n.businessValue || ""}`, target: "block-diagram" })),
+        ...D.endpoints.map((e, i) => ({ cat: "Endpoint", title: `${e.method} ${e.path}`, sub: `${e.summary} (${e.file})`, target: `api-${i}` })),
+        ...D.events.map((ev, i) => ({ cat: "Event Topic", title: ev.topic, sub: `${ev.producer} → ${ev.consumer}`, target: `evt-${i}` })),
+        ...D.tables.map((t, i) => ({ cat: "DB Table", title: t.name, sub: t.columns.join(", "), target: `tbl-${i}` })),
+        ...D.errors.map((er, i) => ({ cat: "Error Code", title: `${er.code} (${er.status})`, sub: er.en, target: `err-${i}` })),
+        ...D.configs.map((c, i) => ({ cat: "Config / Script", title: c.key, sub: `${c.defaultVal} — ${c.desc}`, target: `cfg-${i}` }))
+      ];
+
+      const input = $("#globalSearch"), box = $("#searchResults");
+      function runSearch(q) {
+        const term = q.trim().toLowerCase();
+        if (!term) { box.classList.remove("open"); return; }
+        const hits = searchIndex.filter(x => (x.title + " " + x.sub + " " + x.cat).toLowerCase().includes(term)).slice(0, 14);
+        box.innerHTML = hits.length
+          ? hits.map(h => `<div class="search-item" data-target="${esc(h.target)}"><div><b>${esc(h.title)}</b><div style="font-size:.78rem;color:var(--muted)">${esc(h.sub)}</div></div><span class="search-cat">${esc(h.cat)}</span></div>`).join("")
+          : `<div class="search-item"><span style="color:var(--muted)">No matching service artifact found for "${esc(q)}"</span></div>`;
+        box.classList.add("open");
+      }
+      input.addEventListener("input", () => runSearch(input.value));
+      box.addEventListener("click", e => {
+        const item = e.target.closest("[data-target]"); if (!item) return;
+        const el = document.getElementById(item.dataset.target);
+        box.classList.remove("open");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.remove("flash-highlight"); void el.offsetWidth; el.classList.add("flash-highlight");
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" || (e.key === "/" && document.activeElement !== input)) {
+          e.preventDefault(); input.focus(); input.select();
+        } else if (e.key === "Escape") { box.classList.remove("open"); hideLogoPopover(); }
+      });
+      document.addEventListener("click", e => {
+        if (!e.target.closest(".search-wrap")) box.classList.remove("open");
+        if (!e.target.closest("#seqLogoPopover") && !e.target.closest("#seqTraveler")) hideLogoPopover();
+      });
+    })();
+  </script>
+</body>
+</html>

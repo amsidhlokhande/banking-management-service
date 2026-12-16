@@ -1,0 +1,147 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-secret
+  namespace: banking-platform
+type: Opaque
+stringData:
+  MYSQL_ROOT_PASSWORD: "banking-k8s-root"
+  MYSQL_APP_PASSWORD: "banking-k8s-password"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-init-sql
+  namespace: banking-platform
+data:
+  init.sh: |
+    #!/bin/bash
+    set -euo pipefail
+    mysql -uroot -p"${MYSQL_ROOT_PASSWORD}" <<-EOSQL
+      CREATE DATABASE IF NOT EXISTS account_db;
+      CREATE DATABASE IF NOT EXISTS loan_db;
+      CREATE DATABASE IF NOT EXISTS card_db;
+
+      CREATE USER IF NOT EXISTS 'account_user'@'%' IDENTIFIED BY '${MYSQL_APP_PASSWORD}';
+      CREATE USER IF NOT EXISTS 'loan_user'@'%' IDENTIFIED BY '${MYSQL_APP_PASSWORD}';
+      CREATE USER IF NOT EXISTS 'card_user'@'%' IDENTIFIED BY '${MYSQL_APP_PASSWORD}';
+
+      GRANT ALL PRIVILEGES ON account_db.* TO 'account_user'@'%';
+      GRANT ALL PRIVILEGES ON loan_db.* TO 'loan_user'@'%';
+      GRANT ALL PRIVILEGES ON card_db.* TO 'card_user'@'%';
+      FLUSH PRIVILEGES;
+    EOSQL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-headless
+  namespace: banking-platform
+  labels:
+    app: mysql
+spec:
+  clusterIP: None
+  selector:
+    app: mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  namespace: banking-platform
+  labels:
+    app: mysql
+spec:
+  serviceName: mysql-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      securityContext:
+        fsGroup: 999
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3306
+              name: mysql
+          envFrom:
+            - secretRef:
+                name: mysql-secret
+          args:
+            - --character-set-server=utf8mb4
+            - --collation-server=utf8mb4_unicode_ci
+            - --max-connections=400
+            - --innodb-buffer-pool-size=512M
+            - --innodb-io-capacity=1000
+            - --skip-log-bin
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+            - name: init-sql
+              mountPath: /docker-entrypoint-initdb.d
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "768Mi"
+            limits:
+              cpu: "4000m"
+              memory: "2048Mi"
+          startupProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -p\"$MYSQL_ROOT_PASSWORD\""]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -p\"$MYSQL_ROOT_PASSWORD\""]
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -p\"$MYSQL_ROOT_PASSWORD\""]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+      volumes:
+        - name: init-sql
+          configMap:
+            name: mysql-init-sql
+            defaultMode: 0755
+  volumeClaimTemplates:
+    - metadata:
+        name: mysql-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: standard
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: banking-platform
+  labels:
+    app: mysql
+spec:
+  type: ClusterIP
+  selector:
+    app: mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
